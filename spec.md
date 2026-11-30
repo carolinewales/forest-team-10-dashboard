@@ -115,3 +115,10 @@ Values were taken from the `gridline` database on 2026-11-30 using the definitio
 - **AC-19** (questions 4a–4d): Given the Market screen, when it first opens, then the season slider spans 1958–2025 set to 2000–2025, and the chasing-pack season is 2025.
 
 ## Out of scope
+
+- **Driver-level analysis.** No per-driver rankings or comparisons; Anne sells to teams.
+- **The partial 2026 season.** Not in the default view or the tests; the data stops after 12 of 23 races and its standings are not final.
+- **Forecasts and revenue.** No predictions of future seasons, package revenue or pricing; the data is historical results only.
+- **Sprint races on their own.** Sprint results are not analysed separately; sprint points still count inside the official season totals.
+- **Stationary pit-stop time.** The data records only total pit-lane time, so crew speed is measured by pit-lane time.
+- **Team budgets and spending.** The database has no financial data, so spending vs. results is not shown.
