@@ -25,17 +25,14 @@
 6. **3a.** In each season (1994 on), how does each team's median pit-stop time compare with its final constructors' championship position?
 7. **3b.** In each race, do drivers whose stops were faster than that race's median gain more places from grid to finish than drivers whose stops were slower?
 
-**Q4. Market: do a few teams take nearly all the success, and who is the chasing pack?**
+**Q4. Market: do a few teams take nearly all the success, who is the chasing pack, and how long do top teams stay on top?**
 
 "Top" means the top 3 in the official constructors' championship.
 
 8. **4a.** In each season, what share of all points and of all race wins went to the top 3 teams?
 9. **4b.** For a chosen season, which teams finished 4th or lower, with their points and their gap to 3rd?
-
-**Q5. Staying power: once a team reaches the top, how long does it stay?**
-
-10. **5a.** What are the runs of consecutive seasons each team spent in the top 3 (team, first season, last season, length)?
-11. **5b.** What are the median and the longest top-3 run length?
+10. **4c.** What are the runs of consecutive seasons each team spent in the top 3 (team, first season, last season, length)?
+11. **4d.** What are the median and the longest top-3 run length?
 
 ## Metric definitions
 
