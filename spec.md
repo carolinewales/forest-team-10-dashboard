@@ -80,6 +80,16 @@ All tables are in the `public` schema of the `gridline` database; every column b
 
 ## Screens and interactions
 
+Three screens, organised around Anne's decision: one for each package's case, and one for who to sell to.
+
+| Screen | Answers | Filters |
+|---|---|---|
+| **Saturday** (the qualifying package's case) | 1a, 1b, 1c | Season range slider, 1958–2025, default 2000–2025 |
+| **Race day** (the race-day package's case), in two sections: *Reliability* (2a, 2b) and *Pit crew* (3a, 3b) | 2a, 2b, 3a, 3b | Season range slider, 1994–2025 (pit-stop times start in 1994), default 2000–2025 |
+| **Market** (who to sell to) | 4a, 4b, 4c, 4d | Season range slider, 1958–2025, default 2000–2025 (drives 4a, 4c, 4d); chasing-pack season picker, one season, default 2025 (drives 4b) |
+
+Each screen's filters apply only to that screen. Filters pass values to the queries as parameters; there is no free-text input.
+
 ## Acceptance criteria
 
 ## Out of scope
