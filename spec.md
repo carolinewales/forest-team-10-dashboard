@@ -92,4 +92,26 @@ Each screen's filters apply only to that screen. Filters pass values to the quer
 
 ## Acceptance criteria
 
+Values were taken from the `gridline` database on 2026-11-30 using the definitions above.
+
+- **AC-1** (question 1a): Given the Saturday screen, when the seasons are set to 2025–2025, then the pole-win rate for 2025 is 66.7% (16 of 24 races).
+- **AC-2** (question 1b): Given the Saturday screen, when the seasons are set to 2025–2025, then grid slot 1 shows 24 starters, an average finish of 1.65, a win rate of 66.7% (16 of 24) and a podium rate of 83.3% (20 of 24).
+- **AC-3** (question 1b): Given the Saturday screen, when the seasons are set to 2025–2025, then grid slot 20 shows 9 starters, an average finish of 15.00 (classified finishers only), and win and podium rates of 0%.
+- **AC-4** (question 1c): Given the Saturday screen, when the seasons are set to 2025–2025, then cars starting 11th or lower show a points rate of 22.4% (48 of 214 starters) and a podium rate of 0.9% (2 of 214).
+- **AC-5** (questions 1a–1c): Given the Saturday screen, when it first opens, then the season slider spans 1958–2025 and is set to 2000–2025.
+- **AC-6** (question 2a): Given the Race day screen, when the seasons are set to 2000–2025, then the mechanical retirement rate is 24.6% for 2000 (91 of 370 starters) and 3.2% for 2025 (15 of 476 starters).
+- **AC-7** (question 2a): Given the mechanical-failure list, when a starter retires with reason Collision, Accident, Spun off, Puncture, Wheel nut or Out of fuel, then that retirement is not counted as mechanical.
+- **AC-8** (question 2b): Given the Race day screen, when the seasons are set to 2025–2025, then the top-10 starter mechanical rate is 2.1% (5 of 240 starters).
+- **AC-9** (question 3a): Given the Race day screen, when the seasons are set to 2025–2025, then McLaren shows a median stop of 23.113 s over 81 counted stops with championship position 1, and Williams shows 23.834 s with position 5.
+- **AC-10** (questions 3a, 3b): Given any race, when a stop takes more than twice that race's median stop time, then it is left out of every pit-stop figure.
+- **AC-11** (question 3b): Given the Race day screen, when the seasons are set to 2025–2025, then drivers faster than their race's median gain 0.67 places on average (180 driver-races) and slower drivers gain 0.54 (224 driver-races).
+- **AC-12** (questions 2a–3b): Given the Race day screen, when it first opens, then the season slider spans 1994–2025 and is set to 2000–2025.
+- **AC-13** (question 4a): Given the Market screen, when the seasons are set to 2025–2025, then the top 3 teams hold 66.4% of points (1,753 of 2,640) and 100% of race wins (24 of 24).
+- **AC-14** (question 4a): Given the Market screen, when the seasons are set to 2000–2025, then the lowest top-3 points share is 2012 at 61.3% and the highest is 2002 at 85.5%.
+- **AC-15** (question 4b): Given the Market screen, when the chasing-pack season is 2025, then it lists 7 teams from Ferrari (4th, 398 points, 53 behind 3rd) to Alpine (10th, 22 points, 429 behind 3rd).
+- **AC-16** (questions 4a, 4b): Given any season, when the Market screen shows a team's season points, then they equal that team's points in the official constructors' standings (2025: McLaren 833, Mercedes 469, Red Bull 451, Ferrari 398).
+- **AC-17** (question 4c): Given the Market screen, when the seasons are set to 2000–2025, then Ferrari's run shows 1994–2008 with length 15 (seasons before 2000 counted) and Red Bull's run 2016–2025 is marked ongoing.
+- **AC-18** (question 4d): Given the Market screen, when the seasons are set to 2000–2025, then 19 top-3 runs are summarised with a median length of 4 seasons and a longest of 15.
+- **AC-19** (questions 4a–4d): Given the Market screen, when it first opens, then the season slider spans 1958–2025 set to 2000–2025, and the chasing-pack season is 2025.
+
 ## Out of scope
