@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Optional: with the DB_SECRETS_TOML repository secret set, the database
+      # tests run; without it they skip (see tests/conftest.py).
+      - name: Write database secrets
+        env:
+          DB_SECRETS_TOML: ${{ secrets.DB_SECRETS_TOML }}
+        run: |
+          if [ -n "$DB_SECRETS_TOML" ]; then
+            mkdir -p .streamlit
+            printf '%s\n' "$DB_SECRETS_TOML" > .streamlit/secrets.toml
+          fi
+      - run: pytest
