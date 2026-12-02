@@ -53,3 +53,133 @@ def pole_win_rate(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> 
         """,
         {"a": start_year, "b": end_year},
     ).assign(pole_win_rate=lambda d: d["pole_wins"] / d["races"])
+
+
+# spec.md "Mechanical failure": reason_retired values meaning a car part failed. Crashes, illness,
+# rule breaches, withdrawals and the grey zone (punctures, tyres, wheel nuts, out of fuel) are not.
+MECHANICAL = [
+    "Engine", "Gearbox", "Hydraulics", "Brakes", "Suspension", "Electrical", "Power unit", "Transmission",
+    "Driveshaft", "Driveshaft hub", "Halfshaft", "Drivetrain", "Differential", "Clutch", "Oil leak",
+    "Oil pressure", "Oil line", "Fuel pressure", "Fuel system", "Fuel pump", "Fuel leak", "Fuel cell", "Fuel",
+    "Overheating", "Cooling system", "Coolant leak", "Radiator", "Water leak", "Water pressure", "Exhaust",
+    "Power loss", "Steering", "Power steering", "Track rod", "Throttle", "Turbo", "Turbocharger", "Mechanical",
+    "Mechenical", "Rear wing", "Front wing", "Broken wing", "Undertray", "Broken floor", "Chassis", "Alternator",
+    "Battery", "Electronics", "Ignition", "Spark plugs", "Vibrations", "Fire", "Fire extinguisher", "Handling",
+    "Pneumatics", "Technical defect", "Brake bias", "Launch control", "Traction control", "Crankshaft",
+    "Hybrid system", "Energy storage system failure", "KERS failure", "Airbox", "Wheel bearing", "Wheel hub",
+]
+
+
+def mechanical_rates(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Questions 2a and 2b: share of starters retiring with a mechanical failure, by season.
+
+    One row per season: starters, mechanical retirements and their rate (2a), and the
+    same for starters from grid slots 1-10 (2b). Starters exclude DNS, DNQ, DNP and EX.
+    """
+    df = read_sql(engine, """
+        SELECT r.year,
+               COUNT(*) AS starters,
+               COUNT(*) FILTER (WHERE rr.reason_retired = ANY(:mech)) AS mech,
+               COUNT(*) FILTER (WHERE rr.grid_position_number <= 10) AS top10_starters,
+               COUNT(*) FILTER (WHERE rr.grid_position_number <= 10
+                                  AND rr.reason_retired = ANY(:mech)) AS top10_mech
+        FROM race_result rr JOIN race r ON r.id = rr.race_id
+        WHERE rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX')
+          AND r.year BETWEEN :first AND :last
+        GROUP BY 1 ORDER BY 1
+    """, {"mech": MECHANICAL, "first": first, "last": last})
+    df["mech_rate"] = df["mech"] / df["starters"]
+    df["top10_rate"] = df["top10_mech"] / df["top10_starters"]
+    return df
+
+
+def grid_slot_results(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Question 1b: how each starting grid slot (1-20) finishes, wins and reaches the podium.
+
+    One row per slot: starters, average finish (classified finishers only),
+    wins and win rate, podiums and podium rate, over seasons first..last.
+    Starters exclude DNS, DNQ, DNP and EX; pit-lane starts (no grid slot) are left out.
+    """
+    df = read_sql(engine, """
+        SELECT rr.grid_position_number AS slot,
+               COUNT(*) AS starters,
+               AVG(rr.position_number) AS avg_finish,
+               COUNT(*) FILTER (WHERE rr.position_number = 1) AS wins,
+               COUNT(*) FILTER (WHERE rr.position_number <= 3) AS podiums
+        FROM race_result rr JOIN race r ON r.id = rr.race_id
+        WHERE rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX')
+          AND rr.grid_position_number BETWEEN 1 AND 20
+          AND r.year BETWEEN :first AND :last
+        GROUP BY 1 ORDER BY 1
+    """, {"first": first, "last": last})
+    df["avg_finish"] = df["avg_finish"].astype(float)
+    df["win_rate"] = df["wins"] / df["starters"]
+    df["podium_rate"] = df["podiums"] / df["starters"]
+    return df
+
+
+def top3_share(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> pd.DataFrame:
+    """Share of all points and of all race wins taken by the top 3 teams, one row per season.
+
+    Top 3 means positions 1-3 in the official constructors' championship.
+    Columns: year, top3_points, all_points, top3_points_share, top3_wins,
+    all_wins, top3_win_share (shares are fractions, 0 to 1).
+    Seasons run from start_year to end_year, both included (1958 on).
+    """
+    return read_sql(
+        engine,
+        """
+        WITH points AS (
+            SELECT year,
+                   SUM(points) FILTER (WHERE position_number <= 3) AS top3_points,
+                   SUM(points) AS all_points
+            FROM season_constructor_standing
+            WHERE year BETWEEN :a AND :b
+            GROUP BY year
+        ), wins AS (
+            -- EXISTS counts each win once, even when a team has several standings rows
+            -- A team excluded from the championship (McLaren 2007) has no position,
+            -- so its wins count in all_wins but not in top3_wins
+            SELECT r.year,
+                   COUNT(*) FILTER (WHERE EXISTS (
+                       SELECT 1 FROM season_constructor_standing s
+                       WHERE s.year = r.year AND s.constructor_id = x.constructor_id
+                         AND s.position_number <= 3
+                   )) AS top3_wins,
+                   COUNT(*) AS all_wins
+            FROM race_result x
+            JOIN race r ON r.id = x.race_id
+            WHERE x.position_number = 1 AND r.year BETWEEN :a AND :b
+            GROUP BY r.year
+        )
+        SELECT p.year, p.top3_points, p.all_points, w.top3_wins, w.all_wins
+        FROM points p
+        JOIN wins w ON w.year = p.year
+        ORDER BY p.year
+        """,
+        {"a": start_year, "b": end_year},
+    ).assign(
+        top3_points_share=lambda d: d["top3_points"] / d["all_points"],
+        top3_win_share=lambda d: d["top3_wins"] / d["all_wins"],
+    )
+
+
+def team_season_points(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> pd.DataFrame:
+    """Official championship points and position, one row per published standings row.
+
+    Columns: year, constructor_id, team (display name), position, points.
+    Position is empty for a team excluded from the championship. Before 1986
+    a team can have several rows in a season, one per engine supplier.
+    Seasons run from start_year to end_year, both included (1958 on).
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT s.year, s.constructor_id, c.name AS team, s.position_number AS position, s.points
+        FROM season_constructor_standing s
+        JOIN constructor c ON c.id = s.constructor_id
+        WHERE s.year BETWEEN :a AND :b
+        ORDER BY s.year, s.position_display_order
+        """,
+        {"a": start_year, "b": end_year},
+    )
