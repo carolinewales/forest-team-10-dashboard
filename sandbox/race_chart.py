@@ -29,7 +29,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
 <style>
   html, body { margin: 0; background: transparent; overflow: hidden; font-family: 'Titillium Web', sans-serif; }
   #wrap { position: relative; padding-bottom: 40px; }
-  #car { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; opacity: 0;
+  #car { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0;
          filter: drop-shadow(0 0 6px #E10600aa) drop-shadow(0 2px 2px #000); will-change: transform; }
   #car.glide { transition: transform .35s cubic-bezier(.2,.9,.2,1); }
   #replay { position: absolute; right: 70px; bottom: 4px; background: #E10600; color: #fff; border: 0;
@@ -88,6 +88,9 @@ function drive() {
 }
 
 Plotly.newPlot(gd, SPEC.data, SPEC.layout, {displayModeBar: false, responsive: true}).then(() => {
+  // Slot the car between the plot and Plotly's top layer, so hover boxes always draw over it.
+  const box = gd.querySelector('.svg-container'), layers = box.querySelectorAll('svg.main-svg');
+  box.insertBefore(car, layers[layers.length - 1]);
   reveal(0);
   gd.on('plotly_hover', e => {
     const p = e.points.find(q => q.curveNumber === T) || e.points[0];

@@ -116,7 +116,7 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
 .vs { display: flex; align-items: center; justify-content: center; }
 .vs b { width: 52px; height: 52px; border-radius: 50%; background: RED; color: #fff; display: flex;
   align-items: center; justify-content: center; font-weight: 900; font-style: italic; font-size: 1.1rem;
-  box-shadow: 0 0 24px RED88; animation: pulse 2.4s ease-in-out infinite 1s; }
+  box-shadow: 0 0 24px RED88; animation: pulse 2.4s ease-in-out 2 1s; }
 @keyframes pulse { 50% { transform: scale(1.08); box-shadow: 0 0 34px RED; } }
 @keyframes fromleft { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
 @keyframes fromright { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
@@ -135,7 +135,7 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
 .radio-head { display: flex; align-items: center; gap: 12px; color: RED; font-weight: 900; font-style: italic;
   letter-spacing: .16em; font-size: .8rem; }
 .radio-head i { display: inline-flex; gap: 3px; align-items: flex-end; height: 16px; }
-.radio-head i s { width: 3px; background: RED; border-radius: 1px; animation: eq 1s ease-in-out infinite; }
+.radio-head i s { width: 3px; background: RED; border-radius: 1px; animation: eq 1s ease-in-out 3; }
 @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 16px; } }
 
 /* ---- Motion ---- */
@@ -150,9 +150,9 @@ html, body { background: #0E0F13 !important; }
 .bgfx .shade { position: absolute; inset: 0;
   background: linear-gradient(180deg, #0E0F13cc 0%, #0E0F13ee 55%, #0E0F13 100%); }
 .bgfx .streak { position: absolute; left: 0; height: 2px; width: 32vw; border-radius: 2px; opacity: 0;
-  background: linear-gradient(90deg, transparent, RED, #fff8, transparent); animation: streak linear infinite; }
-@keyframes streak { 0% { transform: translateX(-40vw); opacity: 0; } 10% { opacity: .55; }
-  90% { opacity: .55; } 100% { transform: translateX(140vw); opacity: 0; } }
+  background: linear-gradient(90deg, transparent, RED, #fff8, transparent); animation: streak linear 2 both; }
+@keyframes streak { 0% { transform: translateX(-40vw); opacity: 0; } 10% { opacity: .35; }
+  90% { opacity: .35; } 100% { transform: translateX(140vw); opacity: 0; } }
 .lights i { background: #2A0503; box-shadow: inset 0 -3px 6px #0008;
   animation: lighton .12s var(--d) forwards, lightout .1s 3.1s forwards; }
 @keyframes lighton { to { background: RED; box-shadow: 0 0 18px RED, 0 0 4px #fff6 inset; } }
@@ -174,7 +174,7 @@ html, body { background: #0E0F13 !important; }
   animation: sheen 1.1s calc(var(--d, 0s) + .5s) ease-out forwards; }
 @keyframes sheen { to { transform: translateX(100%); } }
 .tile:hover { border-left-color: #fff; transform: translateY(-2px); transition: transform .15s; }
-.kerb { background-size: 56px 100%; animation: kerb 2.4s linear infinite; }
+.kerb { background-size: 56px 100%; }
 @keyframes kerb { to { background-position: 56px 0; } }
 @supports (animation-timeline: view()) {
   .sector, .sec-title { animation: fadeup linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
@@ -188,8 +188,8 @@ html, body { background: #0E0F13 !important; }
 </style>
 """
 
-STREAKS = [(8, 2.6, .4), (17, 1.9, 1.3), (29, 3.1, 2.0), (41, 2.2, .9), (53, 2.8, 1.7),
-           (64, 1.7, .2), (72, 3.4, 2.6), (83, 2.4, 1.1), (92, 2.0, 1.9)]
+# Background streaks play two passes on load, then stop, so motion never competes with the data.
+STREAKS = [(12, 2.6, .0), (34, 2.2, .6), (58, 2.8, 1.1), (76, 2.0, .3), (90, 2.4, .9)]
 VIDEO = Path(__file__).parent / "static" / "bg.mp4"
 
 
@@ -199,7 +199,7 @@ def setup() -> None:
     for name, value in [("FONT", FONT), ("GREEN", GREEN), ("RED", RED), ("AMBER", AMBER), ("INK", INK), ("MUTED", MUTED),
                         ("GRID", GRID), ("CARD", CARD), ("NEUTRAL", NEUTRAL)]:
         css = css.replace(name, value)
-    streaks = "".join(f'<span class="streak" style="top:{t}%;animation-duration:{d}s;animation-delay:-{w}s">'
+    streaks = "".join(f'<span class="streak" style="top:{t}%;animation-duration:{d}s;animation-delay:{w}s">'
                       "</span>" for t, d, w in STREAKS)
     video = ('<video autoplay muted loop playsinline src="app/static/bg.mp4"></video>'
              if VIDEO.is_file() else "")
