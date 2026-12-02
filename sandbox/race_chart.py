@@ -59,6 +59,18 @@ function place(x, y, deg) {
   const [cx, cy] = px(x, y);
   car.style.transform = `translate(${cx - 29}px, ${cy - 17}px) rotate(${deg}deg)`;
 }
+function parkBeside(x, y, deg) {
+  // Pull up to the point with the nose on it, from the side away from Plotly's hover box,
+  // so the car and the box never overlap.
+  const [cx, cy] = px(x, y), g = gd.getBoundingClientRect();
+  const labels = [...gd.querySelectorAll('.hoverlayer .hovertext')].map(l => l.getBoundingClientRect());
+  const boxRight = labels.length && labels.every(b => b.left - g.left + b.width / 2 >= cx);
+  if (!labels.length || boxRight) {
+    car.style.transform = `translate(${cx - 60}px, ${cy - 17}px) rotate(${deg}deg)`;
+  } else {
+    car.style.transform = `translate(${cx + 2}px, ${cy - 17}px) scaleX(-1) rotate(${-deg}deg)`;
+  }
+}
 function reveal(k, x, y) {  // show the line up to point k, plus the car's current spot
   Plotly.restyle(gd, {x: [XS.slice(0, k + 1).concat(x === undefined ? [] : [x])],
                       y: [YS.slice(0, k + 1).concat(y === undefined ? [] : [y])]}, [T]);
@@ -97,7 +109,9 @@ Plotly.newPlot(gd, SPEC.data, SPEC.layout, {displayModeBar: false, responsive: t
     if (driving) finish();
     car.classList.add('glide');
     const i = p.curveNumber === T ? p.pointIndex : at;
-    at = i; place(p.x, p.y, p.curveNumber === T ? angleAt(i) : 0);
+    at = i;
+    // Wait one frame so Plotly has drawn the box, then park clear of it.
+    requestAnimationFrame(() => parkBeside(p.x, p.y, p.curveNumber === T ? angleAt(i) : 0));
   });
   new IntersectionObserver((es, ob) => {
     if (es[0].isIntersecting) { ob.disconnect(); drive(); }
