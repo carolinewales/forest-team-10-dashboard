@@ -24,13 +24,6 @@ WHERE {STARTER} AND rr.grid_position_number IS NOT NULL
 GROUP BY 1, 2
 """
 
-RACES_SQL = """
-SELECT r.year, COUNT(DISTINCT rr.race_id) AS races
-FROM race_result rr JOIN race r ON r.id = rr.race_id
-WHERE r.year BETWEEN 1958 AND 2025
-GROUP BY 1
-"""
-
 # Finish 21+ is grouped as 21; not classified (retired etc.) is 22 ("Out").
 FINISH_GRID_SQL = f"""
 SELECT rr.grid_position_number AS slot,
@@ -54,10 +47,6 @@ def load_slot_season(engine) -> pd.DataFrame:
     return _read(engine, SLOT_SEASON_SQL)
 
 
-def load_races(engine) -> pd.DataFrame:
-    return _read(engine, RACES_SQL)
-
-
 def load_finish_grid(engine, first: int, last: int) -> pd.DataFrame:
     df = _read(engine, FINISH_GRID_SQL, {"first": first, "last": last})
     # Every slot x finish pair, so combinations that never happened show as 0, not a gap.
@@ -71,12 +60,10 @@ def _in(df, first, last):
     return df[df["year"].between(first, last)]
 
 
-def pole_win(slot_season, races, first, last) -> pd.DataFrame:
-    """1a: one row per season, share of races won from grid slot 1."""
-    wins = _in(slot_season, first, last).query("slot == 1")[["year", "wins"]]
-    out = _in(races, first, last).merge(wins, on="year", how="left").fillna({"wins": 0})
-    out["rate"] = out["wins"] / out["races"]
-    return out.sort_values("year")
+def pole_win(engine, first, last) -> pd.DataFrame:
+    """1a: the team's metrics.pole_win_rate (#6), renamed to the columns the pages use."""
+    from dashboard.metrics import pole_win_rate
+    return pole_win_rate(engine, first, last).rename(columns={"pole_wins": "wins", "pole_win_rate": "rate"})
 
 
 def by_slot(slot_season, first, last) -> pd.DataFrame:

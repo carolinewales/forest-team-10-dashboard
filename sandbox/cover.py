@@ -25,10 +25,10 @@ FIRST, LAST = 2000, 2025  # the screens' default seasons
 
 @st.cache_data(ttl=600)
 def evidence(_e):
-    ss, races = q1.load_slot_season(_e), q1.load_races(_e)
+    ss = q1.load_slot_season(_e)
     standings, wins = q.load_standings(_e), q.load_wins(_e)
     return {
-        "pole": q1.pole_win(ss, races, FIRST, LAST),
+        "pole": q1.pole_win(_e, FIRST, LAST),
         "slots": q1.by_slot(ss, FIRST, LAST).set_index("slot"),
         "back": q1.back_of_grid(ss, FIRST, LAST),
         "rel": q.load_reliability(_e).set_index("year"),

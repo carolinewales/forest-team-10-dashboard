@@ -27,8 +27,8 @@ def slot_season(_engine):
 
 
 @st.cache_data(ttl=600)
-def races(_engine):
-    return q.load_races(_engine)
+def pole_win(_engine, first, last):
+    return q.pole_win(_engine, first, last)
 
 
 @st.cache_data(ttl=600)
@@ -37,14 +37,14 @@ def finish_grid(_engine, first, last):
 
 
 engine = get_engine()
-ss, rc = slot_season(engine), races(engine)
+ss = slot_season(engine)
 
 with st.sidebar:
     st.markdown('<div class="eyebrow">Race control</div>', unsafe_allow_html=True)
     first, last = st.slider("Seasons", 1958, 2025, (2000, 2025), key="sat_seasons")
     st.caption("Starters only. Grid slot is where the car actually started, after penalties.")
 
-pw = q.pole_win(ss, rc, first, last)
+pw = pole_win(engine, first, last)
 slots = q.by_slot(ss, first, last)
 back = q.back_of_grid(ss, first, last)
 if pw.empty or slots.empty:

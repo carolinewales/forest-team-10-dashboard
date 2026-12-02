@@ -12,9 +12,9 @@ from dashboard.db import engine_from_secrets  # noqa: E402
 import q1_data as q  # noqa: E402
 
 e = engine_from_secrets()
-ss, races = q.load_slot_season(e), q.load_races(e)
+ss = q.load_slot_season(e)
 
-pw = q.pole_win(ss, races, 2025, 2025).iloc[0]
+pw = q.pole_win(e, 2025, 2025).iloc[0]
 assert (pw.wins, pw.races) == (16, 24), pw  # AC-1
 
 s = q.by_slot(ss, 2025, 2025).set_index("slot")
