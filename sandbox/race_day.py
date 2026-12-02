@@ -65,7 +65,13 @@ lede = (f"Mechanical retirements fell from <b>{pct(r0.mech_rate)}</b> ({y0}) to 
 if has_stops:
     edge = pl.loc["Faster", "avg_gained"] - pl.loc["Slower", "avg_gained"]
     lede += f"; faster pit stops are worth just <b>{edge:+.2f}</b> places."
-f1.header("Gridline Motorsport · Product review · The race-day package's case", "Race ", "day", lede)
+f1.banner("https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Fale_F1_Monza_2004_77.jpg/"
+          "1920px-Fale_F1_Monza_2004_77.jpg",
+          "A McLaren pit stop seen from above, 2004 Italian Grand Prix",
+          "Fabio Alessandro Locati, CC BY-SA 3.0, via Wikimedia Commons",
+          "https://commons.wikimedia.org/wiki/File:Fale_F1_Monza_2004_77.jpg", y=50)
+f1.header("Gridline Motorsport · Product review · Sunday: do reliability and pit stops decide results?",
+          "Race-day ", "package", lede)
 
 tiles = [
     {"label": f"Mechanical retirements · {y1}", "value": pct(r1.mech_rate),
@@ -163,6 +169,11 @@ else:
     charts.show(f1.skin(sc, 460))
     f1.legend([(RED, team), (NEUTRAL, "Other teams")], "left-to-right = slower to faster; top = champion")
 
+with st.expander("Watch: the record 1.80-second pit stop, Qatar 2023", icon=":material/play_circle:"):
+    st.video("https://www.youtube.com/watch?v=tRBOiq-Q6_s")
+    st.caption("McLaren services Lando Norris in 1.80s, 2023 Qatar Grand Prix. Video: FORMULA 1 on YouTube "
+               "(embedded). Note: the clip's 1.80s is the stationary time; our chart measures time in the pit lane.")
+
 # ---- Sector 3 · 3b: the pit stop duel -------------------------------------------
 f1.section("Sector 3 · 3b  Pit stop duel",
            (f"Faster stoppers gained {pl.loc['Faster', 'avg_gained']:.2f} places, slower "
@@ -193,7 +204,8 @@ if has_stops:
         pad = max(by.edge.abs().max() * 1.2, 0.2)
         ed.update_xaxes(showgrid=False, range=[by.year.min() - 0.5, by.year.max() + 0.5])
         ed.update_yaxes(title="Faster minus slower (places)", range=[-pad, pad], gridcolor=GRID)
-        race_chart(f1.skin(ed, 300), by.year, by.edge, trace=1, height=300)
+        ed.update_layout(showlegend=False, hovermode="x")
+        charts.show(f1.skin(ed, 300))
         f1.legend([(RED, "Faster stops paid off"), (AMBER, "Slower stoppers did better")])
 
 st.markdown('<div class="checker" style="margin-top:36px"></div>', unsafe_allow_html=True)

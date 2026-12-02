@@ -56,6 +56,10 @@ lead = pack.iloc[0] if not pack.empty else None
 lede = (f"The top 3 took <b>{pct(s1.points_share)}</b> of points and <b>{pct(s1.wins_share)}</b> of wins "
         f"in {yr}")
 lede += f"; {lead.team} leads a chasing pack of <b>{len(pack)}</b> in {season}." if lead is not None else "."
+f1.banner("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/2019_Chinese_Grand_Prix_podium_%2846896881704%29.jpg/"
+          "1920px-2019_Chinese_Grand_Prix_podium_%2846896881704%29.jpg",
+          "Champagne on the podium, 2019 Chinese Grand Prix", "Flickr user 77326563@N06, CC BY-SA 2.0, via Wikimedia Commons",
+          "https://commons.wikimedia.org/wiki/File:2019_Chinese_Grand_Prix_podium_(46896881704).jpg", y=45)
 f1.header("Gridline Motorsport · Product review · Who to sell to", "Mar", "ket", lede)
 f1.tower([
     {"label": f"Top-3 share of points · {yr}", "value": pct(s1.points_share),

@@ -28,4 +28,18 @@ g = q.load_finish_grid(e, 2025, 2025)
 assert abs(g.groupby("slot")["share"].sum() - 1).max() < 1e-9
 assert g.query("slot == 1")["n"].sum() == 24
 
-print("All Q1 checks pass (AC-1 to AC-4).")
+# Track types add up to the team's pole-win totals, season range 2000-2025.
+t = q.pole_win_by_type(e, 2000, 2025)
+team = q.pole_win(e, 2000, 2025)
+assert (t.races.sum(), t.wins.sum()) == (team.races.sum(), team.wins.sum()), (t, team)
+assert set(t.circuit_type) <= {"STREET", "ROAD", "RACE"}, t
+
+# Comeback finder agrees with 1c (AC-4: 48 scorers, 2 podiums from P11+ in 2025) and 1b's win counts.
+cb = q.load_comebacks(e, 2025, 2025)
+assert len(q.comebacks(cb, 11, "Points")) == 48 and len(q.comebacks(cb, 11, "Podium")) == 2
+cb_all = q.load_comebacks(e, 2000, 2025)
+wins_back = q.by_slot(ss, 2000, 2025).query("slot >= 11")["wins"].sum()
+wins_back += ss[ss.year.between(2000, 2025) & (ss.slot > 20)]["wins"].sum()
+assert len(q.comebacks(cb_all, 11, "Win")) == wins_back, wins_back
+
+print("All Q1 checks pass (AC-1 to AC-4, plus track types and comeback finder).")

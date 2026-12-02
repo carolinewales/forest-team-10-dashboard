@@ -38,6 +38,35 @@ GROUP BY 1, 2
 """
 
 
+# 1a split by the race's track type; same pole-win definition as metrics.pole_win_rate.
+POLE_BY_TYPE_SQL = """
+SELECT r.circuit_type,
+       COUNT(*) AS races,
+       COUNT(*) FILTER (WHERE EXISTS (
+           SELECT 1 FROM race_result x
+           WHERE x.race_id = r.id AND x.grid_position_number = 1 AND x.position_number = 1
+       )) AS wins
+FROM race r
+WHERE r.year BETWEEN :first AND :last
+GROUP BY 1
+"""
+
+
+# Comeback finder: every scoring or podium finish from grid slot 2 or lower; pandas filters slot and result.
+COMEBACKS_SQL = f"""
+SELECT r.year, r.round, gp.full_name AS race, d.name AS driver, c.name AS team,
+       rr.grid_position_number AS started, rr.position_number AS finished, rr.points
+FROM race_result rr
+JOIN race r ON r.id = rr.race_id
+JOIN grand_prix gp ON gp.id = r.grand_prix_id
+JOIN driver d ON d.id = rr.driver_id
+JOIN constructor c ON c.id = rr.constructor_id
+WHERE {STARTER} AND rr.grid_position_number >= 2
+  AND (rr.points > 0 OR rr.position_number <= 3)
+  AND r.year BETWEEN :first AND :last
+"""
+
+
 def _read(engine, sql, params=None) -> pd.DataFrame:
     with engine.connect() as conn:
         return pd.read_sql(text(sql), conn, params=params)
@@ -64,6 +93,26 @@ def pole_win(engine, first, last) -> pd.DataFrame:
     """1a: the team's metrics.pole_win_rate (#6), renamed to the columns the pages use."""
     from dashboard.metrics import pole_win_rate
     return pole_win_rate(engine, first, last).rename(columns={"pole_wins": "wins", "pole_win_rate": "rate"})
+
+
+def pole_win_by_type(engine, first, last) -> pd.DataFrame:
+    """1a by track type: one row per circuit_type (STREET, ROAD, RACE)."""
+    df = _read(engine, POLE_BY_TYPE_SQL, {"first": first, "last": last})
+    return df.assign(rate=df["wins"] / df["races"])
+
+
+def load_comebacks(engine, first, last) -> pd.DataFrame:
+    return _read(engine, COMEBACKS_SQL, {"first": first, "last": last})
+
+
+RESULTS = {"Win": "finished == 1", "Podium": "finished <= 3", "Points": "points > 0"}
+
+
+def comebacks(cb, min_slot, result) -> pd.DataFrame:
+    """Races where a car from min_slot or lower got `result` (Win/Podium/Points); biggest climbs first."""
+    d = cb.query(f"started >= {int(min_slot)} and {RESULTS[result]}")
+    return d.assign(gained=d["started"] - d["finished"]).sort_values(
+        ["gained", "year", "round"], ascending=[False, False, False])
 
 
 def by_slot(slot_season, first, last) -> pd.DataFrame:

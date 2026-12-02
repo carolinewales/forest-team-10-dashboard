@@ -41,7 +41,8 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
   border: 1px solid GRID; }
 .lights i { width: 26px; height: 26px; border-radius: 50%; }
 .lede { font-size: 1.35rem; font-weight: 600; color: INK; margin: 14px 0 22px; max-width: 980px; }
-.lede b { color: RED; }
+/* red reads thinner on dark, so it needs extra weight to match; div.lede beats Streamlit's own `b` rule */
+div.lede b { color: RED; font-weight: 800; }
 .tower { display: grid; gap: 12px; margin-bottom: 8px; }
 .tile { background: CARD; border: 1px solid GRID; border-left: 5px solid RED;
   border-radius: 4px 10px 10px 4px; padding: 14px 18px 12px; }
@@ -49,8 +50,11 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
 .tile .val { font-size: 2.6rem; font-weight: 900; font-style: italic; line-height: 1.05; color: INK; }
 .tile .val small { font-size: 1.1rem; color: MUTED; font-style: normal; font-weight: 700; margin-left: 4px; }
 .tile .del { font-size: .85rem; font-weight: 700; }
-.kerb { height: 8px; margin: 34px 0 22px; border-radius: 2px; opacity: .9;
-  background: repeating-linear-gradient(90deg, RED 0 28px, INK 28px 56px); }
+/* Section divider styled as a timing-screen sector split: faint hairline, short glowing red marker */
+.kerb { position: relative; height: 1px; margin: 48px 0 20px;
+  background: linear-gradient(90deg, #ffffff2e, #ffffff0d 70%, transparent); }
+.kerb::before { content: ""; position: absolute; left: 0; top: -1px; width: 72px; height: 3px; border-radius: 2px;
+  background: RED; box-shadow: 0 0 12px RED99; transform-origin: left; }
 .sector { display: inline-block; background: RED; color: #fff; font-weight: 900; font-style: italic;
   padding: 2px 12px; border-radius: 3px; letter-spacing: .12em; font-size: .78rem; margin-bottom: 6px;
   text-transform: uppercase; }
@@ -100,7 +104,7 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
   position: relative; overflow: hidden; animation: fromleft .7s cubic-bezier(.2,.9,.2,1) both .3s; }
 .pkg.right { animation-name: fromright; }
 .pkg::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
-  background: repeating-linear-gradient(90deg, RED 0 18px, INK 18px 36px); }
+  background: linear-gradient(90deg, RED, RED66 55%, transparent); }
 .pkg .day { color: RED; font-weight: 700; letter-spacing: .2em; font-size: .75rem; text-transform: uppercase; }
 .pkg .name { font-weight: 900; font-style: italic; font-size: 1.9rem; text-transform: uppercase; line-height: 1.05;
   margin: 2px 0 4px; }
@@ -130,13 +134,6 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
 .tie { display: inline-flex; gap: 10px; align-items: center; color: GREEN; font-weight: 700; font-size: .9rem;
   border: 1px solid #2BD96B55; background: #2BD96B12; border-radius: 6px; padding: 6px 12px; margin-top: 12px; }
 .tie span { color: MUTED; font-weight: 600; }
-.st-key-radio { background: #000 !important; border: 1px solid GRID; border-left: 5px solid RED;
-  border-radius: 4px 12px 12px 4px; padding: 18px 22px !important; }
-.radio-head { display: flex; align-items: center; gap: 12px; color: RED; font-weight: 900; font-style: italic;
-  letter-spacing: .16em; font-size: .8rem; }
-.radio-head i { display: inline-flex; gap: 3px; align-items: flex-end; height: 16px; }
-.radio-head i s { width: 3px; background: RED; border-radius: 1px; animation: eq 1s ease-in-out 3; }
-@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 16px; } }
 
 /* ---- Motion ---- */
 html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"],
@@ -149,6 +146,25 @@ html, body { background: #0E0F13 !important; }
   filter: grayscale(.4) contrast(1.1); }
 .bgfx .shade { position: absolute; inset: 0;
   background: linear-gradient(180deg, #0E0F13cc 0%, #0E0F13ee 55%, #0E0F13 100%); }
+/* Cover flyby: brighter than the ambient video so it reads as footage, still dimmed behind the cards */
+.bgfx.flyby video { opacity: .5; filter: grayscale(.2) contrast(1.05); }
+.bgfx.flyby .shade { background: linear-gradient(180deg, #0E0F1388 0%, #0E0F13cc 60%, #0E0F13 100%); }
+/* Cover verdict: one line summing the evidence tags */
+.verdict { margin: 18px 0 6px; padding: 14px 18px; background: CARD; border: 1px solid GRID;
+  border-left: 5px solid RED; border-radius: 4px 10px 10px 4px; font-size: 1.1rem; font-weight: 600; color: INK; }
+.verdict span { display: block; color: RED; font-size: .72rem; font-weight: 700; letter-spacing: .2em;
+  text-transform: uppercase; margin-bottom: 4px; }
+.verdict b { color: RED; font-weight: 800; }
+/* Photo banner at the top of each screen */
+.banner { position: relative; height: 200px; margin: 0 0 14px; border-radius: 12px; overflow: hidden;
+  border: 1px solid GRID; }
+.banner img { width: 100%; height: 100%; object-fit: cover; object-position: center var(--y, 50%);
+  filter: saturate(.85) contrast(1.05); display: block; }
+.banner::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, #0E0F13d9 0%, #0E0F1340 45%, transparent 75%),
+              linear-gradient(0deg, #0E0F13 0%, transparent 45%); }
+.banner .credit { position: absolute; right: 10px; bottom: 6px; z-index: 1; font-size: .68rem; color: MUTED; }
+.banner .credit a { color: MUTED; }
 .bgfx .streak { position: absolute; left: 0; height: 2px; width: 32vw; border-radius: 2px; opacity: 0;
   background: linear-gradient(90deg, transparent, RED, #fff8, transparent); animation: streak linear 2 both; }
 @keyframes streak { 0% { transform: translateX(-40vw); opacity: 0; } 10% { opacity: .35; }
@@ -174,10 +190,10 @@ html, body { background: #0E0F13 !important; }
   animation: sheen 1.1s calc(var(--d, 0s) + .5s) ease-out forwards; }
 @keyframes sheen { to { transform: translateX(100%); } }
 .tile:hover { border-left-color: #fff; transform: translateY(-2px); transition: transform .15s; }
-.kerb { background-size: 56px 100%; }
-@keyframes kerb { to { background-position: 56px 0; } }
+@keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @supports (animation-timeline: view()) {
   .sector, .sec-title { animation: fadeup linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  .kerb::before { animation: sweep linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -191,20 +207,37 @@ html, body { background: #0E0F13 !important; }
 # Background streaks play two passes on load, then stop, so motion never competes with the data.
 STREAKS = [(12, 2.6, .0), (34, 2.2, .6), (58, 2.8, 1.1), (76, 2.0, .3), (90, 2.4, .9)]
 VIDEO = Path(__file__).parent / "static" / "bg.mp4"
+# Cover flyby: 2021 Russian GP, cars leaving the grid. rubin16, CC BY-SA 4.0, via Wikimedia Commons.
+FLYBY = "https://upload.wikimedia.org/wikipedia/commons/1/1e/2021_Russian_Grand_Prix_-_start_for_warm-up.webm"
+FLYBY_PAGE = "https://commons.wikimedia.org/wiki/File:2021_Russian_Grand_Prix_-_start_for_warm-up.webm"
 
 
-def setup() -> None:
-    """Page CSS plus the background layer (optional video at sandbox/static/bg.mp4)."""
+def setup(flyby: bool = False) -> None:
+    """Page CSS plus the background layer (optional video at sandbox/static/bg.mp4).
+
+    flyby=True plays the Commons flyby clip once (no loop) instead, for the cover.
+    """
     css = CSS
     for name, value in [("FONT", FONT), ("GREEN", GREEN), ("RED", RED), ("AMBER", AMBER), ("INK", INK), ("MUTED", MUTED),
                         ("GRID", GRID), ("CARD", CARD), ("NEUTRAL", NEUTRAL)]:
         css = css.replace(name, value)
     streaks = "".join(f'<span class="streak" style="top:{t}%;animation-duration:{d}s;animation-delay:{w}s">'
                       "</span>" for t, d, w in STREAKS)
-    video = ('<video autoplay muted loop playsinline src="app/static/bg.mp4"></video>'
-             if VIDEO.is_file() else "")
+    if flyby:
+        video = f'<video autoplay muted playsinline preload="auto" src="{FLYBY}"></video>'
+    else:
+        video = ('<video autoplay muted loop playsinline src="app/static/bg.mp4"></video>'
+                 if VIDEO.is_file() else "")
     st.markdown(css, unsafe_allow_html=True)
-    st.markdown(f'<div class="bgfx">{video}<div class="shade"></div>{streaks}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="bgfx{" flyby" if flyby else ""}">{video}<div class="shade"></div>{streaks}</div>',
+                unsafe_allow_html=True)
+
+
+def banner(src: str, alt: str, credit: str, page: str, y: int = 50) -> None:
+    """Full-width photo strip with a credit line; y = vertical focus of the crop, in percent."""
+    st.markdown(f'<div class="banner" style="--y:{y}%"><img src="{src}" alt="{alt}">'
+                f'<div class="credit">Photo: <a href="{page}" target="_blank">{credit}</a></div></div>',
+                unsafe_allow_html=True)
 
 
 def pct(x) -> str:

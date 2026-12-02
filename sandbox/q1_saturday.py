@@ -14,7 +14,7 @@ import streamlit as st  # noqa: E402
 from dashboard import charts  # noqa: E402
 from dashboard.db import get_engine  # noqa: E402
 import f1_style as f1  # noqa: E402
-from f1_style import AMBER, MUTED, NEUTRAL, RED, pct  # noqa: E402
+from f1_style import MUTED, NEUTRAL, RED, pct  # noqa: E402
 import q1_data as q  # noqa: E402
 from race_chart import race_chart  # noqa: E402
 
@@ -29,6 +29,16 @@ def slot_season(_engine):
 @st.cache_data(ttl=600)
 def pole_win(_engine, first, last):
     return q.pole_win(_engine, first, last)
+
+
+@st.cache_data(ttl=600)
+def pole_by_type(_engine, first, last):
+    return q.pole_win_by_type(_engine, first, last)
+
+
+@st.cache_data(ttl=600)
+def comeback_pool(_engine, first, last):
+    return q.load_comebacks(_engine, first, last)
 
 
 @st.cache_data(ttl=600)
@@ -56,7 +66,8 @@ s = slots.set_index("slot")
 yr = int(latest_pw.year)
 period = f"{first}–{last}" if first != last else str(last)
 
-f1.header("Gridline Motorsport · Product review · The qualifying package's case", "Satur", "day",
+f1.header("Gridline Motorsport · Product review · Saturday: does where you start decide where you finish?",
+          "Qualifying ", "package",
           f"Pole won <b>{pct(latest_pw.rate)}</b> of races in {yr}. Start 11th or lower and you reached "
           f"the podium just <b>{pct(latest_back.podium_rate)}</b> of the time.")
 f1.tower([
@@ -67,32 +78,6 @@ f1.tower([
     {"label": f"Podium from P11+ · {yr}", "value": pct(latest_back.podium_rate),
      "delta": latest_back.podium_rate - back.podium_rate.mean(), "versus": "vs avg"},
 ])
-
-# ---- Formation lap: start vs average finish ---------------------------------
-gain_back = (s.loc[11:20].index - s.loc[11:20, "avg_finish"]).mean()
-f1.section("Formation lap",
-           f"Start P1, finish P{s.loc[1, 'avg_finish']:.1f}. Start P20, finish P{s.loc[20, 'avg_finish']:.1f}.",
-           f"Average finish of classified finishers from each grid slot, {period}. Above the dashed line = "
-           f"places gained. Cars from P11–P20 gain {gain_back:.1f} places on average, but retirements are "
-           "left out, which flatters the back of the grid.", ghost=True)
-fig = go.Figure()
-fig.add_trace(go.Scatter(x=[1, 20], y=[1, 20], mode="lines", hoverinfo="skip",
-                         line={"color": MUTED, "dash": "dash", "width": 1}))
-fig.add_trace(go.Scatter(
-    x=s.index, y=s["avg_finish"], mode="markers+lines",
-    line={"color": RED, "width": 3},
-    marker={"size": 11, "color": "#0E0F13", "line": {"color": RED, "width": 3}},
-    customdata=s[["win_rate", "podium_rate", "points_rate", "starters"]].values,
-    hovertemplate="<b>Start %{x}</b><br>Average finish P%{y:.2f}<br>Win %{customdata[0]:.1%} · "
-                  "Podium %{customdata[1]:.1%} · Points %{customdata[2]:.1%}"
-                  "<br>%{customdata[3]:,} starters<extra></extra>",
-))
-fig.add_annotation(x=18.6, y=19.4, text="NO CHANGE", showarrow=False, font={"color": MUTED, "size": 10})
-fig.update_xaxes(title="Starting slot", tickvals=list(range(1, 21)), ticktext=[f"P{i}" for i in range(1, 21)],
-                 range=[0.5, 20.5], showgrid=False)
-fig.update_yaxes(title="Average finish", tickvals=[1, 5, 10, 15, 20], ticktext=["P1", "P5", "P10", "P15", "P20"],
-                 range=[20.5, 0.5])
-race_chart(f1.skin(fig, 400), s.index, s["avg_finish"], trace=1, height=400)
 
 # ---- Sector 1 · 1a ------------------------------------------------------------
 f1.section("Sector 1 · 1a", f"Pole won {pct(latest_pw.rate)} of races in {yr}",
@@ -106,6 +91,20 @@ trend.add_hline(y=pw.rate.mean(), line={"color": MUTED, "dash": "dash", "width":
 trend.update_xaxes(range=[first - 0.5, last + 0.5])  # fixed axes: no rescaling while the car draws
 trend.update_yaxes(tickformat=".0%", range=[0, max(pw["rate"].max() * 1.12, 0.05)])
 race_chart(f1.mark_eras(f1.skin(trend, 340), first, last), pw["year"], pw["rate"], trace=0, height=340)
+
+# By track type, as one line: the split showed no real difference, so it doesn't earn a chart.
+TRACK_NAMES = {"RACE": "permanent racetracks", "STREET": "street circuits", "ROAD": "road courses"}
+MIN_RACES = 20  # fewer races than this is too few to compare
+pt = pole_by_type(engine, first, last).set_index("circuit_type")
+parts = [f"<b>{pct(pt.loc[k, 'rate'])}</b> on {name} ({int(pt.loc[k, 'races'])} races"
+         + (", too few to compare)" if pt.loc[k, "races"] < MIN_RACES else ")")
+         for k, name in TRACK_NAMES.items() if k in pt.index]
+if parts:
+    f1.note(f"By track type, {period}, pole won " + "; ".join(parts) + ".")
+
+with st.expander("Watch: a pole lap on a street circuit, Singapore 2025", icon=":material/play_circle:"):
+    st.video("https://www.youtube.com/watch?v=UsYE6ctkLEg")
+    st.caption("George Russell's pole lap, 2025 Singapore Grand Prix. Video: FORMULA 1 on YouTube (embedded).")
 
 # ---- Sector 2 · 1b ------------------------------------------------------------
 w20 = s.loc[20, "win_rate"]
@@ -125,27 +124,51 @@ grid_fig.update_yaxes(title="Starting slot", tickvals=list(range(1, 21)),
                       ticktext=[f"P{i}" for i in range(1, 21)], showgrid=False)
 charts.show(f1.skin(grid_fig, 560))
 
-st.markdown('<span class="sector ghost">Pick your grid slot</span>', unsafe_allow_html=True)
-pick = st.select_slider("Starting slot", options=list(range(1, 21)), value=11,
-                        format_func=lambda v: f"P{v}", label_visibility="collapsed")
-row = fg[fg["slot"] == pick].set_index("finish")["share"].reindex(range(1, 23), fill_value=0)
-r = s.loc[pick]
+# ---- What's a better Saturday worth? (calculator) -------------------------------
+st.markdown('<span class="sector ghost">What\'s a better Saturday worth?</span>', unsafe_allow_html=True)
+c1, c2 = st.columns(2)
+with c1:
+    pick = st.select_slider("A team usually starts", options=list(range(3, 21)), value=8,
+                            format_func=lambda v: f"P{v}", key="calc_from")
+with c2:
+    gain = st.select_slider("The qualifying package gains it", options=list(range(1, min(pick, 11))),
+                            value=min(3, pick - 1), format_func=lambda v: f"{v} place" + ("s" if v > 1 else ""))
+    # no key on purpose: when the start slot changes the options change, and the control resets cleanly
+new = pick - gain
+
+
+def finish_mix(slot):
+    return fg[fg["slot"] == slot].set_index("finish")["share"].reindex(range(1, 23), fill_value=0)
+
+
+r0, r1, mix0, mix1 = s.loc[pick], s.loc[new], finish_mix(pick), finish_mix(new)
+st.markdown(f'<div class="sec-title">Starting P{new} instead of P{pick}: podium chance '
+            f'{pct(r0.podium_rate)} → {pct(r1.podium_rate)}</div>'
+            f'<div class="sec-note">What each result was worth from P{new} compared with P{pick}, {period}, '
+            "based on how cars from those slots actually finished. Read it as the value of the grid slot, "
+            "not a promise: teams that qualify well also tend to have faster race cars.</div>",
+            unsafe_allow_html=True)
 f1.tower([
-    {"label": f"Win from P{pick}", "value": pct(r.win_rate)},
-    {"label": f"Podium from P{pick}", "value": pct(r.podium_rate)},
-    {"label": f"Points from P{pick}", "value": pct(r.points_rate)},
-    {"label": f"Did not finish from P{pick}", "value": pct(row[22])},
+    {"label": f"Win from P{new}", "value": pct(r1.win_rate), "delta": r1.win_rate - r0.win_rate,
+     "versus": f"vs P{pick}"},
+    {"label": f"Podium from P{new}", "value": pct(r1.podium_rate), "delta": r1.podium_rate - r0.podium_rate,
+     "versus": f"vs P{pick}"},
+    {"label": f"Points from P{new}", "value": pct(r1.points_rate), "delta": r1.points_rate - r0.points_rate,
+     "versus": f"vs P{pick}"},
+    {"label": f"Did not finish from P{new}", "value": pct(mix1[22]), "delta": mix1[22] - mix0[22],
+     "versus": f"vs P{pick}", "good": "down"},
 ])
-colors = [RED if f <= 3 else AMBER if f == 22 else NEUTRAL for f in row.index]
-bar = go.Figure(go.Bar(
-    x=[f"P{i}" for i in range(1, 21)] + ["21+", "OUT"], y=row.values, marker_color=colors,
-    marker_line_width=0, texttemplate="%{y:.1%}", textposition="outside", cliponaxis=False,
-    textfont={"color": MUTED, "size": 11}, hovertemplate="Finish %{x}: %{y:.1%}<extra></extra>",
-))
+labels = [f"P{i}" for i in range(1, 21)] + ["21+", "OUT"]
+bar = go.Figure()
+for slot, mix, color in [(pick, mix0, NEUTRAL), (new, mix1, RED)]:
+    bar.add_trace(go.Bar(x=labels, y=mix.values, name=f"Started P{slot}", marker_color=color,
+                         marker_line_width=0,
+                         hovertemplate=f"Started P{slot} → finish %{{x}}: %{{y:.1%}}<extra></extra>"))
+bar.update_layout(barmode="group", bargap=0.25, showlegend=False)
 bar.update_xaxes(title="Finishing position", type="category", showgrid=False)
-bar.update_yaxes(visible=False, rangemode="tozero")
-charts.show(f1.skin(bar, 280))
-f1.legend([(RED, "Podium"), (NEUTRAL, "Other finishes"), (AMBER, "Did not finish")], "bars start at zero")
+bar.update_yaxes(tickformat=".0%", rangemode="tozero")
+charts.show(f1.skin(bar, 300))
+f1.legend([(NEUTRAL, f"Started P{pick}"), (RED, f"Started P{new}, with the package")], "bars start at zero")
 
 with st.expander("Full timing sheet: every starting slot"):
     table = slots[["slot", "starters", "avg_finish", "win_rate", "podium_rate", "points_rate"]]
@@ -178,5 +201,42 @@ for col, color, name in [("points_rate", RED, "Points"), ("podium_rate", MUTED, 
 line.update_xaxes(title=None, showgrid=False, range=[first - 0.5, last + 0.5])
 line.update_yaxes(title=None, tickformat=".0%", range=[0, max(back["points_rate"].max() * 1.12, 0.05)])
 race_chart(f1.mark_eras(f1.skin(line, 340), first, last), back["year"], back["points_rate"], trace=0, height=340)
+
+# ---- Comeback finder: the real races behind the rates ---------------------------
+st.markdown('<span class="sector ghost">Comeback finder</span>', unsafe_allow_html=True)
+c1, c2 = st.columns([3, 2])
+with c1:
+    min_slot = st.select_slider("Started from", options=list(range(2, 21)), value=11,
+                                format_func=lambda v: f"P{v} or lower", key="cb_slot")
+with c2:
+    result = st.segmented_control("And still got", list(q.RESULTS), default="Podium", key="cb_result") or "Podium"
+cb = q.comebacks(comeback_pool(engine, first, last), min_slot, result)
+starts = int(ss[ss["year"].between(first, last) & (ss["slot"] >= min_slot)]["starters"].sum())
+verb = {"Win": "won", "Podium": "reached the podium", "Points": "scored points"}[result]
+if cb.empty:
+    title = f"No car from P{min_slot} or lower {verb} in {period}"
+else:
+    top = cb.iloc[0]
+    title = (f"{len(cb):,} times a car from P{min_slot} or lower {verb} in {period}. Biggest climb: "
+             f"{top.driver}, P{top.started} to P{top.finished}, {top.race} {top.year}")
+f1.section("Comeback finder", title,
+           f"Every race in {period} where a starter from grid slot {min_slot} or lower got this result, biggest "
+           "climb first. Use the season slider in Race control to change the years.")
+f1.tower([
+    {"label": "Comebacks", "value": f"{len(cb):,}"},
+    {"label": f"Starts from P{min_slot}+", "value": f"{starts:,}"},
+    {"label": "Comeback rate", "value": pct(len(cb) / starts) if starts else "–"},
+])
+if not cb.empty:
+    st.dataframe(
+        cb[["year", "race", "driver", "team", "started", "finished", "gained"]], hide_index=True, width="stretch",
+        column_config={
+            "year": st.column_config.NumberColumn("Year", format="%d"),
+            "race": "Grand Prix", "driver": "Driver", "team": "Team",
+            "started": st.column_config.NumberColumn("Started", format="P%d"),
+            "finished": st.column_config.NumberColumn("Finished", format="P%d"),
+            "gained": st.column_config.ProgressColumn("Places gained", format="+%d", min_value=0, max_value=25),
+        },
+    )
 
 st.markdown('<div class="checker" style="margin-top:36px"></div>', unsafe_allow_html=True)

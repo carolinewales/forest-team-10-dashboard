@@ -18,8 +18,10 @@ Number checks: `python sandbox/check_q1.py` and `python sandbox/check_q2_q4.py`.
 | Section | Question | Team task | Source today |
 |---|---|---|---|
 | Saturday · Sector 1 | 1a pole-win rate | #6 (merged) | **Team** `metrics.pole_win_rate` |
-| Saturday · Formation lap, Sector 2 | 1b results by grid slot | #7 (PR #31) | Sandbox `q1_data` |
+| Saturday · Sector 1, track-type line | 1a split by track type | none (sandbox extra) | Sandbox `q1_data` |
+| Saturday · Sector 2 | 1b results by grid slot | #7 (PR #31) | Sandbox `q1_data` |
 | Saturday · Sector 3 | 1c back-of-grid rates | #8 | Sandbox `q1_data` |
+| Saturday · Comeback finder | 1b/1c, the races behind the rates | none (sandbox extra) | Sandbox `q1_data` |
 | Race day · Sector 1 | 2a, 2b mechanical rates | #9 (PR #32) | Sandbox `q2_q4_data` |
 | Race day · Sector 2 | 3a team stop times | #10 | Sandbox `q2_q4_data` |
 | Race day · Sector 3 | 3b places gained | #11 | Sandbox `q2_q4_data` |
