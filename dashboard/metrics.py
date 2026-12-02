@@ -289,3 +289,25 @@ def places_gained_by_stop_speed(engine: sqlalchemy.Engine, first: int, last: int
         """,
         {"a": first, "b": last},
     )
+
+
+def chasing_pack(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
+    """Teams that finished 4th or lower in one season and how many points they were behind 3rd.
+
+    Points are the official standings figures, never recomputed (spec.md, "Points").
+    Columns: constructor_id, team (display name), position, points, gap (3rd's points minus the team's).
+    Teams excluded from the championship (no position) are left out.
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT s.constructor_id, c.name AS team, s.position_number AS position, s.points,
+               t.points - s.points AS gap
+        FROM season_constructor_standing s
+        JOIN constructor c ON c.id = s.constructor_id
+        JOIN season_constructor_standing t ON t.year = s.year AND t.position_number = 3
+        WHERE s.year = :y AND s.position_number >= 4
+        ORDER BY s.position_number, s.position_display_order
+        """,
+        {"y": season},
+    )
