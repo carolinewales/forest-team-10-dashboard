@@ -205,3 +205,16 @@ def team_season_points(engine: sqlalchemy.Engine, start_year: int, end_year: int
         """,
         {"a": start_year, "b": end_year},
     )
+
+
+def team_pit_stops(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Each team's median pit-stop time and final championship position, one row per team per season.
+
+    Only counted stops are used: a stop longer than twice its race's median
+    stop time is left out (spec.md, "Counted pit stop").
+    Columns: year, constructor_id, team (display name), stops (counted stops),
+    median_stop (seconds), position (final championship position, empty for a
+    team excluded from the championship).
+    Seasons run from first to last, both included (1994 on).
+    """
+    raise NotImplementedError("Issue #10")
