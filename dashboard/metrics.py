@@ -205,3 +205,45 @@ def team_season_points(engine: sqlalchemy.Engine, start_year: int, end_year: int
         """,
         {"a": start_year, "b": end_year},
     )
+
+
+def team_pit_stops(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Each team's median pit-stop time and final championship position, one row per team per season.
+
+    Only counted stops are used: a stop longer than twice its race's median
+    stop time is left out (spec.md, "Counted pit stop").
+    Columns: year, constructor_id, team (display name), stops (counted stops),
+    median_stop (seconds), position (final championship position, empty for a
+    team excluded from the championship).
+    Seasons run from first to last, both included (1994 on).
+    """
+    df = read_sql(
+        engine,
+        """
+        WITH stops AS (
+            SELECT r.year, p.race_id, p.constructor_id, p.time_millis
+            FROM pit_stop p JOIN race r ON r.id = p.race_id
+            WHERE r.year BETWEEN :a AND :b
+        ),
+        race_median AS (
+            SELECT race_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY time_millis) AS med
+            FROM stops GROUP BY race_id
+        ),
+        counted AS (
+            SELECT s.* FROM stops s JOIN race_median m USING (race_id)
+            WHERE s.time_millis <= 2 * m.med
+        )
+        SELECT c.year, c.constructor_id, k.name AS team, COUNT(*) AS stops,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY c.time_millis) / 1000 AS median_stop,
+               MIN(s.position_number) AS position
+        FROM counted c
+        JOIN constructor k ON k.id = c.constructor_id
+        LEFT JOIN season_constructor_standing s ON s.year = c.year AND s.constructor_id = c.constructor_id
+        GROUP BY c.year, c.constructor_id, k.name
+        ORDER BY c.year, position, team
+        """,
+        {"a": first, "b": last},
+    )
+    # Rounded here, not in SQL: Postgres and Python break a half-millisecond tie in opposite directions.
+    df["median_stop"] = df["median_stop"].round(3)
+    return df
