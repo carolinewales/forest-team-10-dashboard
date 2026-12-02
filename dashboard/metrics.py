@@ -90,6 +90,9 @@ def mechanical_rates(engine: sqlalchemy.Engine, first: int, last: int) -> pd.Dat
     """, {"mech": MECHANICAL, "first": first, "last": last})
     df["mech_rate"] = df["mech"] / df["starters"]
     df["top10_rate"] = df["top10_mech"] / df["top10_starters"]
+    return df
+
+
 def grid_slot_results(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
     """Question 1b: how each starting grid slot (1-20) finishes, wins and reaches the podium.
 
