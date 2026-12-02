@@ -31,6 +31,30 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
 
+def pole_win_rate(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> pd.DataFrame:
+    """Share of races won from pole position (grid slot 1), one row per season.
+
+    Columns: year, races, pole_wins, pole_win_rate (a fraction, 0 to 1).
+    Seasons run from start_year to end_year, both included.
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT r.year,
+               COUNT(*) AS races,
+               COUNT(*) FILTER (WHERE EXISTS (
+                   SELECT 1 FROM race_result x
+                   WHERE x.race_id = r.id AND x.grid_position_number = 1 AND x.position_number = 1
+               )) AS pole_wins
+        FROM race r
+        WHERE r.year BETWEEN :a AND :b
+        GROUP BY r.year
+        ORDER BY r.year
+        """,
+        {"a": start_year, "b": end_year},
+    ).assign(pole_win_rate=lambda d: d["pole_wins"] / d["races"])
+
+
 def grid_slot_results(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
     """Question 1b: how each starting grid slot (1-20) finishes, wins and reaches the podium.
 
@@ -54,4 +78,3 @@ def grid_slot_results(engine: sqlalchemy.Engine, first: int, last: int) -> pd.Da
     df["win_rate"] = df["wins"] / df["starters"]
     df["podium_rate"] = df["podiums"] / df["starters"]
     return df
-
