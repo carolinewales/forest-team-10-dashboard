@@ -12,8 +12,22 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 ## Screens
 
-<One text wireframe per screen, with the framed question each section
-answers and the chart chosen for it. Drawn with `/dashkit:design`.>
+| Question | Chart | Why | Tiles on that screen |
+|---|---|---|---|
+| **Saturday** | | | Races won from pole · Points rate starting 11th or lower · Podium rate starting 11th or lower (each: latest season in range vs range average) |
+| 1a Pole-win share by season | Line (`charts.trend_line`) | Change over time | |
+| 1b Grid slot: average finish, win and podium rate | Probability grid (`charts.heat_grid`), then a table (`st.dataframe`) of slots 1–20 in order | The grid shows at a glance how far each slot tends to finish from where it started; the table holds the exact values | |
+| 1c Starting 11th or lower: points rate by season | Line (`charts.trend_line`); the podium rate shows as a tile | The podium rate sits near 1%, so its line would lie flat on zero | |
+| **Race day** | | | Mechanical retirement rate (latest vs first season in range) · Top-10 starters' mechanical rate (vs range average) · Places gained, faster vs slower stoppers |
+| 2a Mechanical retirement rate by season | Line (`charts.trend_line`) | Change over time | |
+| 2b Same rate for top-10 starters | Line (`charts.trend_line`), beside 2a | Same scale, easy to compare | |
+| 3a Team median stop vs championship position | Scatter (`charts.scatter`), one dot per team-season | Two measures against each other: does a faster crew go with a higher finish? | |
+| 3b Places gained: faster vs slower stoppers | Ranked bar, two bars (`charts.ranked_bar`) | Compares two sizes | |
+| **Market** | | | Top-3 share of points · Top-3 share of wins · Median top-3 run · Longest top-3 run |
+| 4a Top-3 share of points and of wins by season | Two lines side by side (`charts.trend_line`) | Change over time, one line per chart | |
+| 4b Chasing pack for one season | Ranked bar of points (`charts.ranked_bar`), then a table with the gap to 3rd | Bars show who is closest to the top 3; the table holds the exact gaps | |
+| 4c Top-3 runs by team | Table (`st.dataframe`) | Exact values to look up | |
+| 4d Median and longest top-3 run | The two run tiles | Two numbers, answered directly | |
 
 ---
 
@@ -51,6 +65,8 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
+| Two measures against each other | A scatter, one dot per item, the highlighted item in the accent color | `charts.scatter` |
+| Where each starting slot finishes (a distribution) | A probability grid: start slot down, finish slot across, darker accent = more likely | `charts.heat_grid` |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
