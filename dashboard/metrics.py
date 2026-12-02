@@ -90,4 +90,26 @@ def mechanical_rates(engine: sqlalchemy.Engine, first: int, last: int) -> pd.Dat
     """, {"mech": MECHANICAL, "first": first, "last": last})
     df["mech_rate"] = df["mech"] / df["starters"]
     df["top10_rate"] = df["top10_mech"] / df["top10_starters"]
+def grid_slot_results(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Question 1b: how each starting grid slot (1-20) finishes, wins and reaches the podium.
+
+    One row per slot: starters, average finish (classified finishers only),
+    wins and win rate, podiums and podium rate, over seasons first..last.
+    Starters exclude DNS, DNQ, DNP and EX; pit-lane starts (no grid slot) are left out.
+    """
+    df = read_sql(engine, """
+        SELECT rr.grid_position_number AS slot,
+               COUNT(*) AS starters,
+               AVG(rr.position_number) AS avg_finish,
+               COUNT(*) FILTER (WHERE rr.position_number = 1) AS wins,
+               COUNT(*) FILTER (WHERE rr.position_number <= 3) AS podiums
+        FROM race_result rr JOIN race r ON r.id = rr.race_id
+        WHERE rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX')
+          AND rr.grid_position_number BETWEEN 1 AND 20
+          AND r.year BETWEEN :first AND :last
+        GROUP BY 1 ORDER BY 1
+    """, {"first": first, "last": last})
+    df["avg_finish"] = df["avg_finish"].astype(float)
+    df["win_rate"] = df["wins"] / df["starters"]
+    df["podium_rate"] = df["podiums"] / df["starters"]
     return df
