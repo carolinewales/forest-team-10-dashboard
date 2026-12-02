@@ -124,4 +124,17 @@ def back_of_grid_rates(engine: sqlalchemy.Engine, first: int, last: int) -> pd.D
     One row per season first..last: starters (grid slot 11 or lower), points_finishes,
     points_rate, podiums, podium_rate. Starters exclude DNS, DNQ, DNP and EX.
     """
-    raise NotImplementedError("Issue #8")
+    df = read_sql(engine, """
+        SELECT r.year,
+               COUNT(*) AS starters,
+               COUNT(*) FILTER (WHERE rr.points > 0) AS points_finishes,
+               COUNT(*) FILTER (WHERE rr.position_number <= 3) AS podiums
+        FROM race_result rr JOIN race r ON r.id = rr.race_id
+        WHERE rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX')
+          AND rr.grid_position_number >= 11
+          AND r.year BETWEEN :first AND :last
+        GROUP BY 1 ORDER BY 1
+    """, {"first": first, "last": last})
+    df["points_rate"] = df["points_finishes"] / df["starters"]
+    df["podium_rate"] = df["podiums"] / df["starters"]
+    return df
