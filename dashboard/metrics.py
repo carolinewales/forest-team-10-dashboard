@@ -63,7 +63,40 @@ def top3_share(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> pd.
     all_wins, top3_win_share (shares are fractions, 0 to 1).
     Seasons run from start_year to end_year, both included (1958 on).
     """
-    raise NotImplementedError("Issue #12")
+    return read_sql(
+        engine,
+        """
+        WITH points AS (
+            SELECT year,
+                   SUM(points) FILTER (WHERE position_number <= 3) AS top3_points,
+                   SUM(points) AS all_points
+            FROM season_constructor_standing
+            WHERE year BETWEEN :a AND :b
+            GROUP BY year
+        ), wins AS (
+            -- EXISTS counts each win once, even when a team has several standings rows
+            SELECT r.year,
+                   COUNT(*) FILTER (WHERE EXISTS (
+                       SELECT 1 FROM season_constructor_standing s
+                       WHERE s.year = r.year AND s.constructor_id = x.constructor_id
+                         AND s.position_number <= 3
+                   )) AS top3_wins,
+                   COUNT(*) AS all_wins
+            FROM race_result x
+            JOIN race r ON r.id = x.race_id
+            WHERE x.position_number = 1 AND r.year BETWEEN :a AND :b
+            GROUP BY r.year
+        )
+        SELECT p.year, p.top3_points, p.all_points, w.top3_wins, w.all_wins
+        FROM points p
+        JOIN wins w ON w.year = p.year
+        ORDER BY p.year
+        """,
+        {"a": start_year, "b": end_year},
+    ).assign(
+        top3_points_share=lambda d: d["top3_points"] / d["all_points"],
+        top3_win_share=lambda d: d["top3_wins"] / d["all_wins"],
+    )
 
 
 def team_season_points(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> pd.DataFrame:
@@ -74,4 +107,14 @@ def team_season_points(engine: sqlalchemy.Engine, start_year: int, end_year: int
     a team can have several rows in a season, one per engine supplier.
     Seasons run from start_year to end_year, both included (1958 on).
     """
-    raise NotImplementedError("Issue #12")
+    return read_sql(
+        engine,
+        """
+        SELECT s.year, s.constructor_id, c.name AS team, s.position_number AS position, s.points
+        FROM season_constructor_standing s
+        JOIN constructor c ON c.id = s.constructor_id
+        WHERE s.year BETWEEN :a AND :b
+        ORDER BY s.year, s.position_display_order
+        """,
+        {"a": start_year, "b": end_year},
+    )

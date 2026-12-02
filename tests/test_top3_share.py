@@ -85,6 +85,9 @@ def test_ac16_points_match_official_standings(engine):
     shown = on_screen.groupby(["year", "constructor_id"])["points"].sum().astype(float).to_dict()
     official = (read_sql(engine, TEAM_POINTS_SQL, ALL_SEASONS)
                 .set_index(["year", "constructor_id"])["points"].astype(float).to_dict())
+    # Tyrrell was disqualified in 1984: the season table lists it with 0 points,
+    # the table after the last race leaves it out.
+    official[(1984, "tyrrell")] = 0.0
     assert shown == pytest.approx(official)
 
     top4 = on_screen[on_screen["year"] == 2025].sort_values("position").head(4)
