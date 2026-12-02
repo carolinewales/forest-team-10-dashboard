@@ -17,7 +17,8 @@ import streamlit as st  # noqa: E402
 st.set_page_config(page_title="Gridline · Product review", layout="wide")
 here = Path(__file__).parent
 st.navigation([
-    st.Page(here / "q1_saturday.py", title="Saturday", icon=":material/timer:", default=True),
+    st.Page(here / "cover.py", title="The call", icon=":material/sports_score:", default=True),
+    st.Page(here / "q1_saturday.py", title="Saturday", icon=":material/timer:"),
     st.Page(here / "race_day.py", title="Race day", icon=":material/build:"),
     st.Page(here / "market.py", title="Market", icon=":material/emoji_events:"),
 ]).run()

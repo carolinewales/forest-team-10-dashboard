@@ -90,6 +90,54 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
 .duel .num { font-size: 1.6rem; font-weight: 900; font-style: italic; text-align: right; }
 .duel .num small { font-size: .8rem; color: MUTED; font-style: normal; display: block; font-weight: 600; }
 
+/* Cover: head-to-head package cards */
+.countdown { display: inline-flex; align-items: baseline; gap: 8px; background: #000; border: 1px solid GRID;
+  border-radius: 6px; padding: 6px 14px; margin: 0 0 18px; }
+.countdown b { color: RED; font-size: 1.6rem; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; }
+.countdown span { color: MUTED; letter-spacing: .16em; font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+.h2h { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 0; align-items: stretch; margin-top: 6px; }
+.pkg { background: CARD; border: 1px solid GRID; border-radius: 12px; padding: 18px 20px 10px;
+  position: relative; overflow: hidden; animation: fromleft .7s cubic-bezier(.2,.9,.2,1) both .3s; }
+.pkg.right { animation-name: fromright; }
+.pkg::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: repeating-linear-gradient(90deg, RED 0 18px, INK 18px 36px); }
+.pkg .day { color: RED; font-weight: 700; letter-spacing: .2em; font-size: .75rem; text-transform: uppercase; }
+.pkg .name { font-weight: 900; font-style: italic; font-size: 1.9rem; text-transform: uppercase; line-height: 1.05;
+  margin: 2px 0 4px; }
+.pkg .camp { color: MUTED; font-size: .92rem; margin-bottom: 10px; }
+.ev { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; padding: 10px 0;
+  border-top: 1px solid GRID; }
+.ev .big { font-size: 1.9rem; font-weight: 900; font-style: italic; line-height: 1; }
+.ev .txt { font-size: .95rem; color: INK; }
+.ev .tag { display: inline-block; margin-top: 4px; font-size: .68rem; font-weight: 700; letter-spacing: .14em;
+  padding: 1px 7px; border-radius: 3px; }
+.ev .tag.up { color: #0E0F13; background: GREEN; }
+.ev .tag.down { color: #0E0F13; background: AMBER; }
+.vs { display: flex; align-items: center; justify-content: center; }
+.vs b { width: 52px; height: 52px; border-radius: 50%; background: RED; color: #fff; display: flex;
+  align-items: center; justify-content: center; font-weight: 900; font-style: italic; font-size: 1.1rem;
+  box-shadow: 0 0 24px RED88; animation: pulse 2.4s ease-in-out infinite 1s; }
+@keyframes pulse { 50% { transform: scale(1.08); box-shadow: 0 0 34px RED; } }
+@keyframes fromleft { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes fromright { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+.buyers { background: CARD; border: 1px solid GRID; border-left: 5px solid RED; border-radius: 4px 12px 12px 4px;
+  padding: 16px 20px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid GRID; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: .85rem;
+  letter-spacing: .05em; text-transform: uppercase; }
+.chip.top { color: MUTED; }
+.chip.pack { border-color: RED; color: INK; background: RED1a; }
+.tie { display: inline-flex; gap: 10px; align-items: center; color: GREEN; font-weight: 700; font-size: .9rem;
+  border: 1px solid #2BD96B55; background: #2BD96B12; border-radius: 6px; padding: 6px 12px; margin-top: 12px; }
+.tie span { color: MUTED; font-weight: 600; }
+.st-key-radio { background: #000 !important; border: 1px solid GRID; border-left: 5px solid RED;
+  border-radius: 4px 12px 12px 4px; padding: 18px 22px !important; }
+.radio-head { display: flex; align-items: center; gap: 12px; color: RED; font-weight: 900; font-style: italic;
+  letter-spacing: .16em; font-size: .8rem; }
+.radio-head i { display: inline-flex; gap: 3px; align-items: flex-end; height: 16px; }
+.radio-head i s { width: 3px; background: RED; border-radius: 1px; animation: eq 1s ease-in-out infinite; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 16px; } }
+
 /* ---- Motion ---- */
 html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"],
 [data-testid="stHeader"] { background: transparent !important; }
@@ -148,7 +196,7 @@ VIDEO = Path(__file__).parent / "static" / "bg.mp4"
 def setup() -> None:
     """Page CSS plus the background layer (optional video at sandbox/static/bg.mp4)."""
     css = CSS
-    for name, value in [("FONT", FONT), ("RED", RED), ("AMBER", AMBER), ("INK", INK), ("MUTED", MUTED),
+    for name, value in [("FONT", FONT), ("GREEN", GREEN), ("RED", RED), ("AMBER", AMBER), ("INK", INK), ("MUTED", MUTED),
                         ("GRID", GRID), ("CARD", CARD), ("NEUTRAL", NEUTRAL)]:
         css = css.replace(name, value)
     streaks = "".join(f'<span class="streak" style="top:{t}%;animation-duration:{d}s;animation-delay:-{w}s">'
