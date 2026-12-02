@@ -75,6 +75,8 @@ def top3_share(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> pd.
             GROUP BY year
         ), wins AS (
             -- EXISTS counts each win once, even when a team has several standings rows
+            -- A team excluded from the championship (McLaren 2007) has no position,
+            -- so its wins count in all_wins but not in top3_wins
             SELECT r.year,
                    COUNT(*) FILTER (WHERE EXISTS (
                        SELECT 1 FROM season_constructor_standing s
