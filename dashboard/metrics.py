@@ -244,5 +244,6 @@ def team_pit_stops(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataF
         """,
         {"a": first, "b": last},
     )
+    # Rounded here, not in SQL: Postgres and Python break a half-millisecond tie in opposite directions.
     df["median_stop"] = df["median_stop"].round(3)
     return df
