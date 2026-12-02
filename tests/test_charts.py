@@ -19,6 +19,22 @@ def test_numbers_are_written_the_house_way():
     assert charts.fmt(5.65, "money") == "$5.65"  # small amounts keep their cents
     assert charts.fmt(1234, "count") == "1,234"
     assert charts.fmt(0.1234, "percent") == "12.3%"
+    assert charts.fmt(0.666, "number") == "0.67"
+    assert charts.fmt(23.1134, "seconds") == "23.113 s"
+
+
+def test_scatter_highlights_one_item_and_can_put_rank_1_on_top():
+    teams = pd.DataFrame({"team": ["McLaren", "Williams"], "stop": [23.1, 23.8], "pos": [1, 5]})
+    fig = charts.scatter(teams, "stop", "pos", "team", highlight="McLaren", reverse_y=True)
+    assert list(fig.data[0].marker.color) == [charts.ACCENT, charts.NEUTRAL]
+    assert fig.layout.yaxis.autorange == "reversed"
+
+
+def test_heat_grid_puts_the_first_row_on_top():
+    cells = pd.DataFrame({"start": [1, 1, 2, 2], "finish": [1, 2, 1, 2], "p": [0.7, 0.3, 0.2, 0.8]})
+    fig = charts.heat_grid(cells, "start", "finish", "p")
+    assert fig.data[0].z.tolist() == [[0.7, 0.3], [0.2, 0.8]]
+    assert fig.layout.yaxis.autorange == "reversed"
 
 
 def test_ranked_bar_puts_the_largest_on_top_in_the_accent():

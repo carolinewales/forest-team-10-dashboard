@@ -27,8 +27,10 @@ TEXT = "#1F2933"
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
-_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f"}
-_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}"}
+_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f",
+       "number": ",.2f", "seconds": ",.3f"}
+_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}",
+       "number": "{:,.2f}", "seconds": "{:,.3f} s"}
 
 
 def _kind(kind: str, largest: float) -> str:
@@ -118,6 +120,52 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     return _house(fig, height=320)
+
+
+def scatter(
+    df: pd.DataFrame,
+    x: str,
+    y: str,
+    label: str,
+    x_kind: str = "count",
+    y_kind: str = "count",
+    highlight: str | None = None,
+    reverse_y: bool = False,
+) -> go.Figure:
+    """Two measures against each other: one dot per row.
+
+    Rows whose label equals highlight get the accent color; the rest stay
+    neutral. reverse_y puts 1 at the top, for ranks such as a championship
+    position.
+    """
+    colors = [ACCENT if item == highlight else NEUTRAL for item in df[label]]
+    dx, dy = _D3[x_kind], _D3[y_kind]
+    fig = go.Figure(go.Scatter(
+        x=df[x], y=df[y], mode="markers", text=df[label],
+        marker={"color": colors, "size": 10, "opacity": 0.85},
+        hovertemplate=f"%{{text}}: %{{x:{dx}}}, %{{y:{dy}}}<extra></extra>",
+    ))
+    fig.update_xaxes(title=x, tickformat=dx, gridcolor="#ECEEF1")
+    fig.update_yaxes(title=y, tickformat=dy, gridcolor="#ECEEF1",
+                     autorange="reversed" if reverse_y else True)
+    return _house(fig, height=380)
+
+
+def heat_grid(df: pd.DataFrame, row: str, col: str, value: str, kind: str = "percent") -> go.Figure:
+    """A probability grid: rows down, columns across, darker accent = larger.
+
+    df is long: one row per (row, col) pair. The first row sits at the top.
+    """
+    grid = df.pivot(index=row, columns=col, values=value)
+    d3 = _D3[kind]
+    fig = go.Figure(go.Heatmap(
+        z=grid.values, x=grid.columns, y=grid.index,
+        colorscale=[[0, "white"], [1, ACCENT]], showscale=False,
+        hovertemplate=f"{row} %{{y}}, {col} %{{x}}: %{{z:{d3}}}<extra></extra>",
+    ))
+    fig.update_xaxes(title=col, dtick=1, side="top")
+    fig.update_yaxes(title=row, dtick=1, autorange="reversed")
+    return _house(fig, height=520)
 
 
 def show(fig: go.Figure) -> None:
