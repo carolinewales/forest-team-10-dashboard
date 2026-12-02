@@ -18,13 +18,15 @@ def test_ac4_back_of_grid_reconciles(engine):
     """Each season's figures equal independent SQL answers, 2000-2025."""
     df = back_of_grid_rates(engine, 2000, 2025).set_index("year")
     assert list(df.index) == list(range(2000, 2026))
-    for year in (2000, 2012, 2025):
+    for year in range(2000, 2026):
         p = {"y": year}
         starters = scalar(engine, f"SELECT COUNT(*) {BASE} AND r.year = :y", p)
         pts = scalar(engine, f"SELECT COUNT(*) {BASE} AND r.year = :y AND rr.points > 0", p)
         pod = scalar(engine, f"SELECT COUNT(*) {BASE} AND r.year = :y AND rr.position_number <= 3", p)
         row = df.loc[year]
         assert row.starters == starters
+        assert row.points_finishes == pts
+        assert row.podiums == pod
         assert row.points_rate == pytest.approx(pts / starters)
         assert row.podium_rate == pytest.approx(pod / starters)
 
