@@ -32,6 +32,11 @@ def pole_win(_engine, first, last):
 
 
 @st.cache_data(ttl=600)
+def back_of_grid(_engine, first, last):
+    return q.back_of_grid(_engine, first, last)
+
+
+@st.cache_data(ttl=600)
 def by_slot(_engine, first, last):
     return q.by_slot(_engine, slot_season(_engine), first, last)
 
@@ -61,7 +66,7 @@ with st.sidebar:
 
 pw = pole_win(engine, first, last)
 slots = by_slot(engine, first, last)
-back = q.back_of_grid(ss, first, last)
+back = back_of_grid(engine, first, last)
 if pw.empty or slots.empty:
     charts.nothing_to_show("these seasons")
     st.stop()

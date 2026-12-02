@@ -5,7 +5,6 @@ dashboard/metrics.py; the rest are still sandbox queries.
 """
 
 import pandas as pd
-from sqlalchemy import text
 
 from dashboard import metrics as m
 
@@ -62,17 +61,7 @@ WHERE {STARTER} AND rr.position_number IS NOT NULL AND rr.grid_position_number I
 GROUP BY 1, 2
 """
 
-STANDINGS_SQL = """
-SELECT s.year, s.position_number AS position, s.constructor_id, k.name AS team, s.points
-FROM season_constructor_standing s JOIN constructor k ON k.id = s.constructor_id
-WHERE s.year BETWEEN 1958 AND 2025
-"""
 
-
-
-def _read(engine, sql, params=None) -> pd.DataFrame:
-    with engine.connect() as conn:
-        return pd.read_sql(text(sql), conn, params=params)
 
 
 def _in(df, first, last):
@@ -86,16 +75,16 @@ def load_reliability(engine) -> pd.DataFrame:
 
 
 def load_causes(engine, first, last) -> pd.DataFrame:
-    return _read(engine, CAUSES_SQL, {"mech": MECHANICAL, "first": first, "last": last})
+    return m.read_sql(engine, CAUSES_SQL, {"mech": MECHANICAL, "first": first, "last": last})
 
 
 # ---- Q3 pit crew ---------------------------------------------------------------
 def load_team_stops(engine) -> pd.DataFrame:
-    return _read(engine, TEAM_STOPS_SQL)
+    return m.read_sql(engine, TEAM_STOPS_SQL)
 
 
 def load_places(engine) -> pd.DataFrame:
-    return _read(engine, PLACES_SQL)
+    return m.read_sql(engine, PLACES_SQL)
 
 
 def places_summary(places, first, last) -> pd.DataFrame:
@@ -114,7 +103,8 @@ def places_by_season(places, first, last) -> pd.DataFrame:
 
 # ---- Q4 market -----------------------------------------------------------------
 def load_standings(engine) -> pd.DataFrame:
-    return _read(engine, STANDINGS_SQL)
+    """Official constructors' standings, every season: the team's metrics.team_season_points."""
+    return m.team_season_points(engine, 1958, 2025)
 
 
 def top3_share(engine, first, last) -> pd.DataFrame:

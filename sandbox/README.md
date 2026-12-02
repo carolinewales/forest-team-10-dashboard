@@ -8,10 +8,12 @@ to the team's function, after checking both give the same numbers.
 ## Run it
 
 ```
-streamlit run sandbox/app.py --server.enableStaticServing true --theme.base dark --theme.primaryColor "#E10600" --theme.backgroundColor "#0E0F13" --theme.secondaryBackgroundColor "#16181E" --theme.textColor "#F2F3F5"
+streamlit run sandbox/app.py --theme.base dark --theme.primaryColor "#E10600" --theme.backgroundColor "#0E0F13" --theme.secondaryBackgroundColor "#16181E" --theme.textColor "#F2F3F5"
 ```
 
-Number checks: `python sandbox/check_q1.py` and `python sandbox/check_q2_q4.py`.
+Number check (run it before sharing, and after every merge of `main`): `python sandbox/verify_numbers.py`.
+It recomputes every number on every page with independent SQL and checks the spec's acceptance
+figures that `tests/` does not cover. `pytest` does not run it.
 
 ## Where each section's numbers come from
 
@@ -21,7 +23,7 @@ Number checks: `python sandbox/check_q1.py` and `python sandbox/check_q2_q4.py`.
 | Qualifying · Sector 1, track-type line | 1a split by track type | none (sandbox extra) | Sandbox `q1_data` |
 | Qualifying · Sector 2, timing sheet, calculator | 1b results by grid slot | #7 (merged, PR #31) | **Team** `metrics.grid_slot_results`; points rate still sandbox (the team function has none) |
 | Qualifying · Sector 2 heat map | 1b where each slot finishes | none (sandbox extra) | Sandbox `q1_data` |
-| Qualifying · Sector 3 | 1c back-of-grid rates | #8 | Sandbox `q1_data` |
+| Qualifying · Sector 3 | 1c back-of-grid rates | #8 (merged, PR #35) | **Team** `metrics.back_of_grid_rates` |
 | Qualifying · Comeback finder | 1b/1c, the races behind the rates | none (sandbox extra) | Sandbox `q1_data` |
 | Race-day · Sector 1 | 2a, 2b mechanical rates | #9 (merged, PR #32) | **Team** `metrics.mechanical_rates` and `metrics.MECHANICAL` |
 | Race-day · Sector 2 | 3a team stop times | #10 | Sandbox `q2_q4_data` |
@@ -31,4 +33,4 @@ Number checks: `python sandbox/check_q1.py` and `python sandbox/check_q2_q4.py`.
 | Market · Sector 3 | 4c, 4d top-3 runs | #14 | Sandbox `q2_q4_data` |
 
 When a task merges: bring `main` into `q1-sandbox`, compare the team function with the sandbox
-query for every season, switch the section over, re-run both checks, update this table.
+query for every season, switch the section over, re-run the number check, update this table.

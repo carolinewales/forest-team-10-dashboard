@@ -5,8 +5,6 @@ blocks (header with start lights, timing-tower tiles, sector headings, chart
 skin). Sandbox only.
 """
 
-from pathlib import Path
-
 import streamlit as st
 
 from dashboard import charts
@@ -206,28 +204,20 @@ html, body { background: #0E0F13 !important; }
 
 # Background streaks play two passes on load, then stop, so motion never competes with the data.
 STREAKS = [(12, 2.6, .0), (34, 2.2, .6), (58, 2.8, 1.1), (76, 2.0, .3), (90, 2.4, .9)]
-VIDEO = Path(__file__).parent / "static" / "bg.mp4"
 # Cover flyby: 2021 Russian GP, cars leaving the grid. rubin16, CC BY-SA 4.0, via Wikimedia Commons.
 FLYBY = "https://upload.wikimedia.org/wikipedia/commons/1/1e/2021_Russian_Grand_Prix_-_start_for_warm-up.webm"
 FLYBY_PAGE = "https://commons.wikimedia.org/wiki/File:2021_Russian_Grand_Prix_-_start_for_warm-up.webm"
 
 
 def setup(flyby: bool = False) -> None:
-    """Page CSS plus the background layer (optional video at sandbox/static/bg.mp4).
-
-    flyby=True plays the Commons flyby clip once (no loop) instead, for the cover.
-    """
+    """Page CSS plus the background layer; flyby=True plays the Commons flyby clip once, for the cover."""
     css = CSS
     for name, value in [("FONT", FONT), ("GREEN", GREEN), ("RED", RED), ("AMBER", AMBER), ("INK", INK), ("MUTED", MUTED),
                         ("GRID", GRID), ("CARD", CARD), ("NEUTRAL", NEUTRAL)]:
         css = css.replace(name, value)
     streaks = "".join(f'<span class="streak" style="top:{t}%;animation-duration:{d}s;animation-delay:{w}s">'
                       "</span>" for t, d, w in STREAKS)
-    if flyby:
-        video = f'<video autoplay muted playsinline preload="auto" src="{FLYBY}"></video>'
-    else:
-        video = ('<video autoplay muted loop playsinline src="app/static/bg.mp4"></video>'
-                 if VIDEO.is_file() else "")
+    video = f'<video autoplay muted playsinline preload="auto" src="{FLYBY}"></video>' if flyby else ""
     st.markdown(css, unsafe_allow_html=True)
     st.markdown(f'<div class="bgfx{" flyby" if flyby else ""}">{video}<div class="shade"></div>{streaks}</div>',
                 unsafe_allow_html=True)

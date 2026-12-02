@@ -1,22 +1,20 @@
-"""Q1 sandbox data: two small queries, then pandas does the season filtering.
+"""Qualifying-page sandbox data. 1a, 1b and 1c come from the team's dashboard/metrics.py;
+the heat map, track-type split, comeback finder and points rate are still sandbox queries.
 
-Definitions follow spec.md (starter, classified finisher, grid slot).
-Sandbox only: lives on the q1-sandbox branch, not in dashboard/metrics.py.
+Definitions follow spec.md (starter, classified finisher, grid slot). Sandbox only (q1-sandbox branch).
 """
 
 import pandas as pd
-from sqlalchemy import text
+
+from dashboard import metrics as m
 
 STARTER = "rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX')"
 
-# One row per season x grid slot, all seasons the screen can show.
+# One row per season x grid slot: starters and point scorers (the team's 1b function has no points rate,
+# and the comeback finder needs starts from any slot, including 21+).
 SLOT_SEASON_SQL = f"""
 SELECT r.year, rr.grid_position_number AS slot,
        COUNT(*) AS starters,
-       COUNT(rr.position_number) AS finishers,
-       COALESCE(SUM(rr.position_number), 0) AS finish_sum,
-       COUNT(*) FILTER (WHERE rr.position_number = 1) AS wins,
-       COUNT(*) FILTER (WHERE rr.position_number <= 3) AS podiums,
        COUNT(*) FILTER (WHERE rr.points > 0) AS scorers
 FROM race_result rr JOIN race r ON r.id = rr.race_id
 WHERE {STARTER} AND rr.grid_position_number IS NOT NULL
@@ -67,17 +65,12 @@ WHERE {STARTER} AND rr.grid_position_number >= 2
 """
 
 
-def _read(engine, sql, params=None) -> pd.DataFrame:
-    with engine.connect() as conn:
-        return pd.read_sql(text(sql), conn, params=params)
-
-
 def load_slot_season(engine) -> pd.DataFrame:
-    return _read(engine, SLOT_SEASON_SQL)
+    return m.read_sql(engine, SLOT_SEASON_SQL)
 
 
 def load_finish_grid(engine, first: int, last: int) -> pd.DataFrame:
-    df = _read(engine, FINISH_GRID_SQL, {"first": first, "last": last})
+    df = m.read_sql(engine, FINISH_GRID_SQL, {"first": first, "last": last})
     # Every slot x finish pair, so combinations that never happened show as 0, not a gap.
     full = pd.MultiIndex.from_product([range(1, 21), range(1, 23)], names=["slot", "finish"])
     df = df.set_index(["slot", "finish"]).reindex(full, fill_value=0).reset_index()
@@ -91,18 +84,17 @@ def _in(df, first, last):
 
 def pole_win(engine, first, last) -> pd.DataFrame:
     """1a: the team's metrics.pole_win_rate (#6), renamed to the columns the pages use."""
-    from dashboard.metrics import pole_win_rate
-    return pole_win_rate(engine, first, last).rename(columns={"pole_wins": "wins", "pole_win_rate": "rate"})
+    return m.pole_win_rate(engine, first, last).rename(columns={"pole_wins": "wins", "pole_win_rate": "rate"})
 
 
 def pole_win_by_type(engine, first, last) -> pd.DataFrame:
     """1a by track type: one row per circuit_type (STREET, ROAD, RACE)."""
-    df = _read(engine, POLE_BY_TYPE_SQL, {"first": first, "last": last})
+    df = m.read_sql(engine, POLE_BY_TYPE_SQL, {"first": first, "last": last})
     return df.assign(rate=df["wins"] / df["races"])
 
 
 def load_comebacks(engine, first, last) -> pd.DataFrame:
-    return _read(engine, COMEBACKS_SQL, {"first": first, "last": last})
+    return m.read_sql(engine, COMEBACKS_SQL, {"first": first, "last": last})
 
 
 RESULTS = {"Win": "finished == 1", "Podium": "finished <= 3", "Points": "points > 0"}
@@ -120,18 +112,13 @@ def by_slot(engine, slot_season, first, last) -> pd.DataFrame:
 
     The team's function has no points rate, so that one column still comes from slot_season.
     """
-    from dashboard.metrics import grid_slot_results
-    g = grid_slot_results(engine, first, last)
+    g = m.grid_slot_results(engine, first, last)
     scorers = _in(slot_season, first, last).query("1 <= slot <= 20").groupby("slot")["scorers"].sum()
     g = g.merge(scorers.rename("scorers"), left_on="slot", right_index=True, how="left")
     g["points_rate"] = g["scorers"] / g["starters"]
     return g
 
 
-def back_of_grid(slot_season, first, last) -> pd.DataFrame:
-    """1c: one row per season, starters from slot 11 or lower."""
-    d = _in(slot_season, first, last).query("slot >= 11")
-    g = d.groupby("year")[["starters", "scorers", "podiums"]].sum().reset_index()
-    g["points_rate"] = g["scorers"] / g["starters"]
-    g["podium_rate"] = g["podiums"] / g["starters"]
-    return g
+def back_of_grid(engine, first, last) -> pd.DataFrame:
+    """1c: the team's metrics.back_of_grid_rates (#8), renamed to the columns the pages use."""
+    return m.back_of_grid_rates(engine, first, last).rename(columns={"points_finishes": "scorers"})

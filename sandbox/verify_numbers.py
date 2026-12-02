@@ -136,7 +136,7 @@ raw = sql(f"""SELECT r.year, COUNT(*) starters, COUNT(*) FILTER (WHERE rr.points
               COUNT(*) FILTER (WHERE rr.position_number<=3)::float/COUNT(*) podium_rate
               FROM race_result rr JOIN race r ON r.id=rr.race_id
               WHERE {STARTED} AND rr.grid_position_number>=11 AND r.year BETWEEN 1958 AND 2025 GROUP BY 1""")
-same("1c back of grid by season", q1.back_of_grid(ss, *YEARS), raw, ["year"],
+same("1c back of grid by season", q1.back_of_grid(e, *YEARS), raw, ["year"],
      [("starters", "starters"), ("points_rate", "points_rate"), ("podium_rate", "podium_rate")])
 
 # Comeback finder: exact list of races for every start slot and result, default span + others
@@ -227,6 +227,37 @@ ov = q.runs_overlapping(q.top3_runs(standings), 2000, 2025)
 rov = raw[(raw["last"] >= 2000) & (raw["first"] <= 2025)]
 shown("4d median top-3 stay 2000-2025", ov.length.median(), rov.length.median(), 0)
 shown("4d longest top-3 stay 2000-2025", ov.length.max(), rov.length.max(), 0)
+
+# =============================== Part 3: spec acceptance figures ===============================
+# Only the ones tests/ does not pin (AC-1 is the pole headline in Part 1; AC-2-4, 6-8, 13-14 are in tests/).
+def spec(label, ok):
+    checked[0] += 1
+    if not ok:
+        fails.append(f"spec {label} no longer holds")
+
+
+ts = q.load_team_stops(e)
+mc = ts[(ts.year == 2025) & (ts.team == "McLaren")].iloc[0]
+spec("AC-9 McLaren 2025 stops", (round(mc.median_stop, 3), mc.stops, mc.position) == (23.113, 81, 1))
+wi = ts[(ts.year == 2025) & (ts.team == "Williams")].iloc[0]
+spec("AC-9 Williams 2025 stops", (round(wi.median_stop, 3), wi.position) == (23.834, 5))
+p = q.places_summary(q.load_places(e), 2025, 2025).set_index("grp")
+spec("AC-11 faster stoppers 2025", (round(p.loc["Faster", "avg_gained"], 2), p.loc["Faster", "n"]) == (0.67, 180))
+spec("AC-11 slower stoppers 2025", (round(p.loc["Slower", "avg_gained"], 2), p.loc["Slower", "n"]) == (0.54, 224))
+sh = q.top3_share(e, 2025, 2025).iloc[0]
+spec("AC-13 top-3 wins 2025", (sh.top_wins, sh.wins) == (24, 24))
+pack = q.chasing_pack(standings, 2025)
+p4, p10 = pack.iloc[0], pack.iloc[-1]
+spec("AC-15 chasing pack 2025", len(pack) == 7
+     and (p4.team, p4.position, p4.points, p4.gap) == ("Ferrari", 4, 398, 53)
+     and (p10.team, p10.position, p10.points, p10.gap) == ("Alpine", 10, 22, 429))
+top = standings[standings.year == 2025].set_index("team")["points"]
+spec("AC-16 2025 standings", (top["McLaren"], top["Mercedes"], top["Red Bull"], top["Ferrari"]) == (833, 469, 451, 398))
+runs = q.top3_runs(standings)
+fe = runs[(runs.team == "Ferrari") & (runs["first"] == 1994)].iloc[0]
+rb = runs[(runs.team == "Red Bull") & (runs["first"] == 2016)].iloc[0]
+spec("AC-17 runs", (fe["last"], fe.length) == (2008, 15) and (rb["last"], bool(rb.ongoing)) == (2025, True))
+spec("AC-18 run lengths", (len(ov), ov.length.median(), ov.length.max()) == (19, 4, 15))
 
 # ---------------------------------------------------------------------------------------
 print(f"Checked {checked[0]:,} values.")

@@ -1,7 +1,7 @@
-"""Gridline sandbox app: Saturday, Race day and Market in the race-broadcast look.
+"""Gridline sandbox app: The call, Qualifying package, Race-day package and Market in the race-broadcast look.
 
 Run from the repo root (the theme flags keep the team's config.toml untouched):
-  streamlit run sandbox/app.py --server.enableStaticServing true --theme.base dark \
+  streamlit run sandbox/app.py --theme.base dark \
       --theme.primaryColor "#E10600" --theme.backgroundColor "#0E0F13" \
       --theme.secondaryBackgroundColor "#16181E" --theme.textColor "#F2F3F5"
 Sandbox only (q1-sandbox branch).

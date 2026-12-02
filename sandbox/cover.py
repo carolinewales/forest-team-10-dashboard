@@ -29,7 +29,7 @@ def evidence(_e):
     return {
         "pole": q1.pole_win(_e, FIRST, LAST),
         "slots": q1.by_slot(_e, ss, FIRST, LAST).set_index("slot"),
-        "back": q1.back_of_grid(ss, FIRST, LAST),
+        "back": q1.back_of_grid(_e, FIRST, LAST),
         "rel": q.load_reliability(_e).set_index("year"),
         "places": q.places_summary(q.load_places(_e), FIRST, LAST).set_index("grp"),  # same span as Race-day page
         "share": q.top3_share(_e, LAST, LAST).iloc[0],
@@ -65,21 +65,26 @@ def card(side, day, name, camp, rows):
 
 # Same example as the Qualifying page's calculator default: a P8 team gaining 3 places.
 pod8, pod5 = slots.loc[8, "podium_rate"], slots.loc[5, "podium_rate"]
+# Each tag is worked out from its own numbers: True = the number backs that camp's claim.
+even_podium = 3 / 20  # a podium place is 3 of ~20 starters, so an even chance is 15%
+mech0, mech1 = rel.loc[FIRST, "mech_rate"], rel.loc[LAST, "mech_rate"]
+top0, top1 = rel.loc[FIRST, "top10_rate"], rel.loc[LAST, "top10_rate"]
 qual_rows = [
     (pct(p25.rate), f"of races were won from pole in {int(p25.year)} "
-                    f"(average {pct(pole.rate.mean())} since {FIRST}).", True),
+                    f"(average {pct(pole.rate.mean())} since {FIRST}).", p25.rate > pole.rate.mean()),
     (f"+{(pod5 - pod8) * 100:.1f}", f"percentage points of podium chance from gaining 3 grid places, P8 to P5 "
-                                    f"({pct(pod8)} → {pct(pod5)}, {FIRST}–{LAST}).", True),
-    (pct(b25.podium_rate), f"of cars starting 11th or lower reached the podium in {int(b25.year)}: "
-                           "a bad Saturday rarely recovers.", True),
+                                    f"({pct(pod8)} → {pct(pod5)}, {FIRST}–{LAST}).", pod5 > pod8),
+    (pct(b25.podium_rate), f"of cars starting 11th or lower reached the podium in {int(b25.year)}, against an even "
+                           f"chance of {pct(even_podium)}: a bad Saturday rarely recovers.",
+     b25.podium_rate < even_podium),
 ]
 race_rows = [
-    (pct(rel.loc[LAST, "mech_rate"]), f"of starters retired with a mechanical failure in {LAST}, "
-                                      f"down from {pct(rel.loc[FIRST, 'mech_rate'])} in {FIRST}.", False),
-    (pct(rel.loc[LAST, "top10_rate"]), f"of top-10 starters broke down in {LAST}: breakdowns rarely "
-                                       "decide who scores now.", False),
+    (pct(mech1), f"of starters retired with a mechanical failure in {LAST}, "
+                 f"{'down' if mech1 < mech0 else 'up'} from {pct(mech0)} in {FIRST}.", mech1 >= mech0),
+    (pct(top1), f"of top-10 starters broke down in {LAST}, against {pct(top0)} in {FIRST}: "
+                "breakdowns rarely decide who scores now.", top1 >= top0),
     (f"{faster - slower:+.2f}", f"places: what faster pit stops were worth over slower ones, {FIRST}–{LAST} "
-                                f"({faster:.2f} against {slower:.2f}).", False),
+                                f"({faster:.2f} against {slower:.2f}).", faster - slower >= 0.5),
 ]
 qual = card("left", "Saturday", "Qualifying package", "“Saturday is everything.”", qual_rows)
 race = card("right", "Sunday", "Race-day package", "“Reliability and the pit crew decide it.”", race_rows)
@@ -88,14 +93,16 @@ c1, c2 = st.columns(2)
 c1.page_link("q1_saturday.py", label="Open the Qualifying package evidence →", icon=":material/timer:")
 c2.page_link("race_day.py", label="Open the Race-day package evidence →", icon=":material/build:")
 
-# Verdict: a count of the tags above, not a new judgement. The decision stays Anne's.
+# Verdict: a count of the tags above, so it follows the numbers. The decision stays Anne's.
 q_up = sum(up for *_, up in qual_rows)
 r_down = sum(not up for *_, up in race_rows)
 st.markdown(f'<div class="verdict"><span>The evidence so far</span>'
             f'<b>{q_up} of {len(qual_rows)}</b> numbers back the qualifying package · '
             f'<b>{r_down} of {len(race_rows)}</b> undercut the race-day package. '
             f'The call is Anne\'s on 14 Dec.</div>', unsafe_allow_html=True)
-f1.note("Tags show whether each number supports or undercuts that camp's argument, as Anne framed it. "
+f1.note("Tags follow the numbers. Qualifying is backed when pole beats its average, more grid places mean "
+        "more podiums, and the back of the grid reaches the podium less than an even 15% chance. Race day is "
+        "backed when breakdowns have not fallen since 2000 and faster stops are worth at least half a place. "
         "Seasons 2000–2025 unless a year is named.")
 
 # ---- Who buys it -------------------------------------------------------------
