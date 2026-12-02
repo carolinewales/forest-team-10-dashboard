@@ -107,7 +107,8 @@ Plotly.newPlot(gd, SPEC.data, SPEC.layout, {displayModeBar: false, responsive: t
 
 def race_chart(fig, xs, ys, trace: int, height: int) -> None:
     """Render fig with a car on trace `trace`, whose points are xs, ys (in order)."""
-    margin = {**fig.layout.margin.to_plotly_json(), "l": 64, "b": 56}  # room for tick labels in the frame
+    # Room for tick labels on the left and end-of-line labels (clear of the parked car) on the right.
+    margin = {**fig.layout.margin.to_plotly_json(), "l": 64, "r": 130, "b": 56}
     fig.update_layout(height=height, hovermode="x", margin=margin)
     html = (TEMPLATE.replace("__PJS__", get_plotlyjs_version())
             .replace("__CAR__", CAR_SVG)

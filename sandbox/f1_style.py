@@ -1,0 +1,231 @@
+"""The sandbox's race-broadcast look, shared by every screen.
+
+Palette, page CSS and motion, the animated background, and small building
+blocks (header with start lights, timing-tower tiles, sector headings, chart
+skin). Sandbox only.
+"""
+
+from pathlib import Path
+
+import streamlit as st
+
+from dashboard import charts
+
+RED, AMBER, GREEN = "#E10600", "#FFB800", "#2BD96B"
+INK, MUTED, GRID, CARD = "#F2F3F5", "#8A919C", "#262A32", "#16181E"
+NEUTRAL = "#4A515C"
+FONT = "Titillium Web, Segoe UI, sans-serif"
+charts.ACCENT, charts.NEUTRAL = RED, NEUTRAL  # the house helpers read these at call time
+
+ERAS = {1983: "flat-bottom", 1994: "refuelling returns", 2010: "refuelling banned",
+        2011: "DRS", 2014: "hybrid era", 2017: "wider cars", 2022: "ground effect"}
+
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap');
+html, body, [class*="css"], .stMarkdown, p, label, .stCaption { font-family: FONT; }
+.block-container { padding-top: 1.2rem; max-width: 1280px; }
+h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
+[data-testid="stSidebar"] { border-right: 1px solid GRID; }
+[data-testid="stSidebar"] > div { background: #16181Ef2 !important; }
+[data-testid="stSidebarNav"] a span { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; }
+[data-testid="stSidebarNav"] a[aria-current="page"] { background: RED22; border-left: 3px solid RED; }
+.checker { height: 10px; margin: 0 0 18px; opacity: .85;
+  background: repeating-conic-gradient(INK 0 25%, #0E0F13 0 50%) 0 0 / 10px 10px; }
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.eyebrow { color: RED; font-weight: 700; letter-spacing: .22em; font-size: .8rem; text-transform: uppercase; }
+.title { font-weight: 900; font-style: italic; font-size: 3.6rem; line-height: 1; margin: 4px 0 6px;
+  text-transform: uppercase; letter-spacing: -0.02em; }
+.title span { color: RED; }
+.lights { position: relative; display: flex; gap: 10px; padding: 12px 16px; background: #000; border-radius: 10px;
+  border: 1px solid GRID; }
+.lights i { width: 26px; height: 26px; border-radius: 50%; }
+.lede { font-size: 1.35rem; font-weight: 600; color: INK; margin: 14px 0 22px; max-width: 980px; }
+.lede b { color: RED; }
+.tower { display: grid; gap: 12px; margin-bottom: 8px; }
+.tile { background: CARD; border: 1px solid GRID; border-left: 5px solid RED;
+  border-radius: 4px 10px 10px 4px; padding: 14px 18px 12px; }
+.tile .lab { color: MUTED; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+.tile .val { font-size: 2.6rem; font-weight: 900; font-style: italic; line-height: 1.05; color: INK; }
+.tile .val small { font-size: 1.1rem; color: MUTED; font-style: normal; font-weight: 700; margin-left: 4px; }
+.tile .del { font-size: .85rem; font-weight: 700; }
+.kerb { height: 8px; margin: 34px 0 22px; border-radius: 2px; opacity: .9;
+  background: repeating-linear-gradient(90deg, RED 0 28px, INK 28px 56px); }
+.sector { display: inline-block; background: RED; color: #fff; font-weight: 900; font-style: italic;
+  padding: 2px 12px; border-radius: 3px; letter-spacing: .12em; font-size: .78rem; margin-bottom: 6px;
+  text-transform: uppercase; }
+.sector.ghost { background: transparent; border: 1px solid RED; color: RED; }
+.sec-title { font-size: 1.7rem; font-weight: 700; margin: 2px 0 2px; color: INK; }
+.sec-note { color: MUTED; font-size: .92rem; margin-bottom: 6px; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px 0 12px; }
+
+/* Leaderboard (timing tower) rows */
+.board { background: CARD; border: 1px solid GRID; border-radius: 10px; overflow: hidden; }
+.row { display: grid; grid-template-columns: 54px 1fr 90px 1.2fr 92px; align-items: center; gap: 10px;
+  padding: 9px 16px; border-bottom: 1px solid GRID; animation: tower .5s cubic-bezier(.2,.9,.2,1) both;
+  animation-delay: var(--d, 0s); }
+.row:last-child { border-bottom: 0; }
+.row:hover { background: #ffffff08; }
+.row .pos { font-weight: 900; font-style: italic; font-size: 1.15rem; }
+.row .team { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.row .pts { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.row .gap { text-align: right; font-weight: 700; color: AMBER; font-variant-numeric: tabular-nums; }
+.row .bar { height: 8px; background: #ffffff0d; border-radius: 4px; overflow: hidden; }
+.row .bar i { display: block; height: 100%; background: NEUTRAL; border-radius: 4px; transform-origin: left;
+  animation: grow .9s cubic-bezier(.2,.9,.2,1) both; animation-delay: calc(var(--d, 0s) + .15s); }
+.row.lead .bar i { background: RED; }
+.row.top { opacity: .55; }
+.row.top .gap { color: MUTED; }
+.cut { padding: 4px 16px; font-size: .72rem; letter-spacing: .2em; font-weight: 700; color: RED;
+  background: RED14; border-bottom: 1px solid GRID; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Head-to-head duel bars */
+.duel { display: grid; gap: 14px; }
+.duel .lane { display: grid; grid-template-columns: 150px 1fr 120px; align-items: center; gap: 14px; }
+.duel .who { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .06em; }
+.duel .track { height: 30px; background: #ffffff0a; border-radius: 4px; overflow: hidden; position: relative; }
+.duel .track i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transform-origin: left;
+  animation: grow 1.4s cubic-bezier(.2,.9,.2,1) both; }
+.duel .num { font-size: 1.6rem; font-weight: 900; font-style: italic; text-align: right; }
+.duel .num small { font-size: .8rem; color: MUTED; font-style: normal; display: block; font-weight: 600; }
+
+/* ---- Motion ---- */
+html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"],
+[data-testid="stHeader"] { background: transparent !important; }
+html, body { background: #0E0F13 !important; }
+.bgfx { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: repeating-linear-gradient(45deg, #ffffff05 0 2px, transparent 2px 6px),
+              radial-gradient(ellipse at 70% -10%, RED22, transparent 60%), #0E0F13; }
+.bgfx video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .28;
+  filter: grayscale(.4) contrast(1.1); }
+.bgfx .shade { position: absolute; inset: 0;
+  background: linear-gradient(180deg, #0E0F13cc 0%, #0E0F13ee 55%, #0E0F13 100%); }
+.bgfx .streak { position: absolute; left: 0; height: 2px; width: 32vw; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, transparent, RED, #fff8, transparent); animation: streak linear infinite; }
+@keyframes streak { 0% { transform: translateX(-40vw); opacity: 0; } 10% { opacity: .55; }
+  90% { opacity: .55; } 100% { transform: translateX(140vw); opacity: 0; } }
+.lights i { background: #2A0503; box-shadow: inset 0 -3px 6px #0008;
+  animation: lighton .12s var(--d) forwards, lightout .1s 3.1s forwards; }
+@keyframes lighton { to { background: RED; box-shadow: 0 0 18px RED, 0 0 4px #fff6 inset; } }
+@keyframes lightout { to { background: #2A0503; box-shadow: inset 0 -3px 6px #0008; } }
+.lights-wrap { text-align: center; }
+.lights-wrap .go { color: INK; font-weight: 900; font-style: italic; letter-spacing: .3em; font-size: .8rem;
+  margin-top: 8px; opacity: 0; animation: go .5s 3.15s forwards; }
+@keyframes go { from { opacity: 0; transform: scale(1.6); letter-spacing: .8em; } to { opacity: 1; transform: none; } }
+.title { animation: launch .9s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes launch { from { opacity: 0; transform: translateX(-80px) skewX(-18deg); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; } }
+.eyebrow, .lede { animation: fadeup .7s .25s both; }
+@keyframes fadeup { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.tile { position: relative; overflow: hidden; animation: tower .55s cubic-bezier(.2,.9,.2,1) both;
+  animation-delay: var(--d, 0s); }
+@keyframes tower { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+.tile::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 30%, #ffffff14 50%, transparent 70%);
+  animation: sheen 1.1s calc(var(--d, 0s) + .5s) ease-out forwards; }
+@keyframes sheen { to { transform: translateX(100%); } }
+.tile:hover { border-left-color: #fff; transform: translateY(-2px); transition: transform .15s; }
+.kerb { background-size: 56px 100%; animation: kerb 2.4s linear infinite; }
+@keyframes kerb { to { background-position: 56px 0; } }
+@supports (animation-timeline: view()) {
+  .sector, .sec-title { animation: fadeup linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .lights i { background: RED; }
+  .lights-wrap .go, .tile, .title, .row { opacity: 1; }
+  .bgfx video, .bgfx .streak { display: none; }
+}
+</style>
+"""
+
+STREAKS = [(8, 2.6, .4), (17, 1.9, 1.3), (29, 3.1, 2.0), (41, 2.2, .9), (53, 2.8, 1.7),
+           (64, 1.7, .2), (72, 3.4, 2.6), (83, 2.4, 1.1), (92, 2.0, 1.9)]
+VIDEO = Path(__file__).parent / "static" / "bg.mp4"
+
+
+def setup() -> None:
+    """Page CSS plus the background layer (optional video at sandbox/static/bg.mp4)."""
+    css = CSS
+    for name, value in [("FONT", FONT), ("RED", RED), ("AMBER", AMBER), ("INK", INK), ("MUTED", MUTED),
+                        ("GRID", GRID), ("CARD", CARD), ("NEUTRAL", NEUTRAL)]:
+        css = css.replace(name, value)
+    streaks = "".join(f'<span class="streak" style="top:{t}%;animation-duration:{d}s;animation-delay:-{w}s">'
+                      "</span>" for t, d, w in STREAKS)
+    video = ('<video autoplay muted loop playsinline src="app/static/bg.mp4"></video>'
+             if VIDEO.is_file() else "")
+    st.markdown(css, unsafe_allow_html=True)
+    st.markdown(f'<div class="bgfx">{video}<div class="shade"></div>{streaks}</div>', unsafe_allow_html=True)
+
+
+def pct(x) -> str:
+    return charts.fmt(x, "percent")
+
+
+def header(eyebrow: str, left: str, right: str, lede: str) -> None:
+    """Checkered strip, eyebrow, two-tone title, start lights, one-line takeaway (lede may use <b>)."""
+    lights = "".join(f'<i style="--d:{0.5 + 0.5 * k:.1f}s"></i>' for k in range(5))
+    st.markdown(f"""
+<div class="checker"></div>
+<div class="hero">
+  <div><div class="eyebrow">{eyebrow}</div><div class="title">{left}<span>{right}</span></div></div>
+  <div class="lights-wrap"><div class="lights">{lights}</div><div class="go">LIGHTS OUT</div></div>
+</div>
+<div class="lede">{lede}</div>""", unsafe_allow_html=True)
+
+
+def tower(tiles: list[dict]) -> None:
+    """Timing-tower tiles. Each: label, value (text), optional delta (fraction or number),
+    delta_unit ("pts" for percentage points by default), versus, good ("up" or "down")."""
+    html = []
+    for k, t in enumerate(tiles):
+        delta = ""
+        if t.get("delta") is not None:
+            d, up = t["delta"], t["delta"] >= 0
+            good = up if t.get("good", "up") == "up" else not up
+            unit = t.get("delta_unit", "pts")
+            amount = f"{abs(d) * 100:.1f} pts" if unit == "pts" else f"{abs(d):.2f}{unit}"
+            delta = (f'<div class="del" style="color:{GREEN if good else AMBER}">'
+                     f'{"▲" if up else "▼"} {amount} {t.get("versus", "")}</div>')
+        html.append(f'<div class="tile" style="--d:{0.35 + 0.15 * k:.2f}s"><div class="lab">{t["label"]}</div>'
+                    f'<div class="val">{t["value"]}</div>{delta}</div>')
+    st.markdown(f'<div class="tower" style="grid-template-columns:repeat({len(tiles)},1fr)">'
+                + "".join(html) + "</div>", unsafe_allow_html=True)
+
+
+def section(tag: str, title: str, note: str, ghost: bool = False) -> None:
+    st.markdown(f'<div class="kerb"></div><span class="sector{" ghost" if ghost else ""}">{tag}</span>'
+                f'<div class="sec-title">{title}</div><div class="sec-note">{note}</div>',
+                unsafe_allow_html=True)
+
+
+def note(html: str) -> None:
+    st.markdown(f'<div class="sec-note">{html}</div>', unsafe_allow_html=True)
+
+
+def legend(items: list[tuple[str, str]], tail: str = "") -> None:
+    dots = "".join(f'<span class="legend-dot" style="background:{c}"></span>{n}' for c, n in items)
+    note(dots + (f" · {tail}" if tail else ""))
+
+
+def skin(fig, height: int):
+    """Broadcast look for any chart: transparent background, light type, faint grid."""
+    fig.update_layout(height=height, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font={"family": FONT, "color": INK, "size": 14}, showlegend=False,
+                      margin={"l": 0, "r": 70, "t": 10, "b": 0},
+                      hoverlabel={"bgcolor": "#000", "bordercolor": RED, "font": {"family": FONT, "color": INK}})
+    fig.update_xaxes(color=MUTED, gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID)
+    fig.update_yaxes(color=MUTED, gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID)
+    return fig
+
+
+def mark_eras(fig, first: int, last: int):
+    """Dotted line and short label for each rule change inside the range."""
+    for i, (year, label) in enumerate((y, l) for y, l in ERAS.items() if first < y <= last):
+        fig.add_vline(x=year, line={"color": "#3A3F49", "dash": "dot", "width": 1})
+        fig.add_annotation(x=year, y=1.07 if i % 2 == 0 else 1.0, yref="paper", text=label.upper(),
+                           showarrow=False, xanchor="left", xshift=3,
+                           font={"size": 10, "color": MUTED, "family": FONT})
+    fig.update_layout(margin={"t": 36})
+    return fig
