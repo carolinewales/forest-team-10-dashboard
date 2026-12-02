@@ -205,3 +205,87 @@ def team_season_points(engine: sqlalchemy.Engine, start_year: int, end_year: int
         """,
         {"a": start_year, "b": end_year},
     )
+
+
+def team_pit_stops(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Each team's median pit-stop time and final championship position, one row per team per season.
+
+    Only counted stops are used: a stop longer than twice its race's median
+    stop time is left out (spec.md, "Counted pit stop").
+    Columns: year, constructor_id, team (display name), stops (counted stops),
+    median_stop (seconds), position (final championship position, empty for a
+    team excluded from the championship).
+    Seasons run from first to last, both included (1994 on).
+    """
+    df = read_sql(
+        engine,
+        """
+        WITH stops AS (
+            SELECT r.year, p.race_id, p.constructor_id, p.time_millis
+            FROM pit_stop p JOIN race r ON r.id = p.race_id
+            WHERE r.year BETWEEN :a AND :b
+        ),
+        race_median AS (
+            SELECT race_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY time_millis) AS med
+            FROM stops GROUP BY race_id
+        ),
+        counted AS (
+            SELECT s.* FROM stops s JOIN race_median m USING (race_id)
+            WHERE s.time_millis <= 2 * m.med
+        )
+        SELECT c.year, c.constructor_id, k.name AS team, COUNT(*) AS stops,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY c.time_millis) / 1000 AS median_stop,
+               MIN(s.position_number) AS position
+        FROM counted c
+        JOIN constructor k ON k.id = c.constructor_id
+        LEFT JOIN season_constructor_standing s ON s.year = c.year AND s.constructor_id = c.constructor_id
+        GROUP BY c.year, c.constructor_id, k.name
+        ORDER BY c.year, position, team
+        """,
+        {"a": first, "b": last},
+    )
+    # Rounded here, not in SQL: Postgres and Python break a half-millisecond tie in opposite directions.
+    df["median_stop"] = df["median_stop"].round(3)
+    return df
+
+
+def places_gained_by_stop_speed(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Average places gained, grid to finish, by drivers whose stops were faster or slower than their race's median.
+
+    A driver is "faster" in a race when the mean of their counted stops is below
+    that race's median stop time, otherwise "slower" (spec.md, "Stop speed vs.
+    race"). Only classified finishers with a grid slot count; a stop longer than
+    twice its race's median is left out (spec.md, "Counted pit stop").
+    Columns: year (empty on the two overall rows for the whole range), group
+    ("faster" or "slower"), driver_races, places_gained (mean grid minus finish).
+    Seasons run from first to last, both included (1994 on).
+    """
+    return read_sql(
+        engine,
+        """
+        WITH stops AS (
+            SELECT r.year, p.race_id, p.driver_id, p.time_millis
+            FROM pit_stop p JOIN race r ON r.id = p.race_id
+            WHERE r.year BETWEEN :a AND :b
+        ),
+        race_median AS (
+            SELECT race_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY time_millis) AS med
+            FROM stops GROUP BY race_id
+        ),
+        drivers AS (
+            SELECT s.year, s.race_id, s.driver_id,
+                   CASE WHEN AVG(s.time_millis) < MIN(m.med) THEN 'faster' ELSE 'slower' END AS grp
+            FROM stops s JOIN race_median m USING (race_id)
+            WHERE s.time_millis <= 2 * m.med
+            GROUP BY s.year, s.race_id, s.driver_id
+        )
+        SELECT d.year, d.grp AS "group", COUNT(*) AS driver_races,
+               AVG(rr.grid_position_number - rr.position_number)::float AS places_gained
+        FROM drivers d
+        JOIN race_result rr ON rr.race_id = d.race_id AND rr.driver_id = d.driver_id
+        WHERE rr.position_number IS NOT NULL AND rr.grid_position_number > 0
+        GROUP BY GROUPING SETS ((d.year, d.grp), (d.grp))
+        ORDER BY d.year NULLS LAST, d.grp
+        """,
+        {"a": first, "b": last},
+    )
