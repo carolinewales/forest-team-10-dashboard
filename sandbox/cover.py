@@ -25,14 +25,14 @@ FIRST, LAST = 2000, 2025  # the screens' default seasons
 @st.cache_data(ttl=600)
 def evidence(_e):
     ss = q1.load_slot_season(_e)
-    standings, wins = q.load_standings(_e), q.load_wins(_e)
+    standings = q.load_standings(_e)
     return {
         "pole": q1.pole_win(_e, FIRST, LAST),
-        "slots": q1.by_slot(ss, FIRST, LAST).set_index("slot"),
+        "slots": q1.by_slot(_e, ss, FIRST, LAST).set_index("slot"),
         "back": q1.back_of_grid(ss, FIRST, LAST),
         "rel": q.load_reliability(_e).set_index("year"),
         "places": q.places_summary(q.load_places(_e), FIRST, LAST).set_index("grp"),  # same span as Race-day page
-        "share": q.top3_share(standings, wins, LAST, LAST).iloc[0],
+        "share": q.top3_share(_e, LAST, LAST).iloc[0],
         "standings": standings[standings.year == LAST].dropna(subset=["position"]).sort_values("position"),
         "runs": q.runs_overlapping(q.top3_runs(standings), FIRST, LAST),
     }

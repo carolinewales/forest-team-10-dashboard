@@ -1,36 +1,18 @@
 """Race day (Q2, Q3) and Market (Q4) sandbox data, following spec.md's definitions.
 
-Sandbox only: lives on the q1-sandbox branch, not in dashboard/metrics.py.
+Sandbox only: lives on the q1-sandbox branch. 2a/2b (#9) and 4a (#12) now come from the team's
+dashboard/metrics.py; the rest are still sandbox queries.
 """
 
 import pandas as pd
 from sqlalchemy import text
 
+from dashboard import metrics as m
+
 STARTER = "rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX')"
 
-# spec.md "Mechanical failure": a car part failed. Crashes, punctures, wheel nuts, out of fuel etc. are not.
-MECHANICAL = [
-    "Engine", "Gearbox", "Hydraulics", "Brakes", "Suspension", "Electrical", "Power unit", "Transmission",
-    "Driveshaft", "Driveshaft hub", "Halfshaft", "Drivetrain", "Differential", "Clutch", "Oil leak",
-    "Oil pressure", "Oil line", "Fuel pressure", "Fuel system", "Fuel pump", "Fuel leak", "Fuel cell", "Fuel",
-    "Overheating", "Cooling system", "Coolant leak", "Radiator", "Water leak", "Water pressure", "Exhaust",
-    "Power loss", "Steering", "Power steering", "Track rod", "Throttle", "Turbo", "Turbocharger", "Mechanical",
-    "Mechenical", "Rear wing", "Front wing", "Broken wing", "Undertray", "Broken floor", "Chassis", "Alternator",
-    "Battery", "Electronics", "Ignition", "Spark plugs", "Vibrations", "Fire", "Fire extinguisher", "Handling",
-    "Pneumatics", "Technical defect", "Brake bias", "Launch control", "Traction control", "Crankshaft",
-    "Hybrid system", "Energy storage system failure", "KERS failure", "Airbox", "Wheel bearing", "Wheel hub",
-]
-
-RELIABILITY_SQL = f"""
-SELECT r.year,
-       COUNT(*) AS starters,
-       COUNT(*) FILTER (WHERE rr.reason_retired = ANY(:mech)) AS mech,
-       COUNT(*) FILTER (WHERE rr.grid_position_number <= 10) AS top10,
-       COUNT(*) FILTER (WHERE rr.grid_position_number <= 10 AND rr.reason_retired = ANY(:mech)) AS top10_mech
-FROM race_result rr JOIN race r ON r.id = rr.race_id
-WHERE {STARTER} AND r.year BETWEEN 1994 AND 2025
-GROUP BY 1 ORDER BY 1
-"""
+# spec.md "Mechanical failure": the team's list, so every screen counts the same retirements.
+MECHANICAL = m.MECHANICAL
 
 CAUSES_SQL = f"""
 SELECT rr.reason_retired AS cause, COUNT(*) AS n
@@ -86,12 +68,6 @@ FROM season_constructor_standing s JOIN constructor k ON k.id = s.constructor_id
 WHERE s.year BETWEEN 1958 AND 2025
 """
 
-WINS_SQL = """
-SELECT r.year, rr.constructor_id, COUNT(*) AS wins
-FROM race_result rr JOIN race r ON r.id = rr.race_id
-WHERE rr.position_number = 1 AND r.year BETWEEN 1958 AND 2025
-GROUP BY 1, 2
-"""
 
 
 def _read(engine, sql, params=None) -> pd.DataFrame:
@@ -105,10 +81,8 @@ def _in(df, first, last):
 
 # ---- Q2 reliability ------------------------------------------------------------
 def load_reliability(engine) -> pd.DataFrame:
-    df = _read(engine, RELIABILITY_SQL, {"mech": MECHANICAL})
-    df["mech_rate"] = df["mech"] / df["starters"]
-    df["top10_rate"] = df["top10_mech"] / df["top10"]
-    return df
+    """2a/2b: the team's metrics.mechanical_rates (#9), renamed to the columns the pages use."""
+    return m.mechanical_rates(engine, 1994, 2025).rename(columns={"top10_starters": "top10"})
 
 
 def load_causes(engine, first, last) -> pd.DataFrame:
@@ -143,25 +117,11 @@ def load_standings(engine) -> pd.DataFrame:
     return _read(engine, STANDINGS_SQL)
 
 
-def load_wins(engine) -> pd.DataFrame:
-    return _read(engine, WINS_SQL)
-
-
-def top3_share(standings, wins, first, last) -> pd.DataFrame:
-    """4a: per season, top-3 teams' share of all points and of all race wins."""
-    s = _in(standings, first, last)
-    pts = s.assign(top=s.position <= 3).groupby("year").apply(
-        lambda g: pd.Series({"top_points": g.loc[g.top, "points"].sum(), "points": g.points.sum()}),
-        include_groups=False)
-    top_ids = s[s.position <= 3][["year", "constructor_id"]].drop_duplicates().assign(top=True)
-    w = _in(wins, first, last).merge(top_ids, on=["year", "constructor_id"], how="left").fillna({"top": False})
-    win = w.groupby("year").apply(
-        lambda g: pd.Series({"top_wins": g.loc[g.top.astype(bool), "wins"].sum(), "wins": g.wins.sum()}),
-        include_groups=False)
-    out = pts.join(win).reset_index()
-    out["points_share"] = out.top_points / out.points
-    out["wins_share"] = out.top_wins / out.wins
-    return out
+def top3_share(engine, first, last) -> pd.DataFrame:
+    """4a: the team's metrics.top3_share (#12), renamed to the columns the pages use."""
+    return m.top3_share(engine, first, last).rename(columns={
+        "top3_points": "top_points", "all_points": "points", "top3_wins": "top_wins", "all_wins": "wins",
+        "top3_points_share": "points_share", "top3_win_share": "wins_share"})
 
 
 def chasing_pack(standings, season) -> pd.DataFrame:

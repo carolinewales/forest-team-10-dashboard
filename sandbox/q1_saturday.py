@@ -32,6 +32,11 @@ def pole_win(_engine, first, last):
 
 
 @st.cache_data(ttl=600)
+def by_slot(_engine, first, last):
+    return q.by_slot(_engine, slot_season(_engine), first, last)
+
+
+@st.cache_data(ttl=600)
 def pole_by_type(_engine, first, last):
     return q.pole_win_by_type(_engine, first, last)
 
@@ -55,7 +60,7 @@ with st.sidebar:
     st.caption("Starters only. Grid slot is where the car actually started, after penalties.")
 
 pw = pole_win(engine, first, last)
-slots = q.by_slot(ss, first, last)
+slots = by_slot(engine, first, last)
 back = q.back_of_grid(ss, first, last)
 if pw.empty or slots.empty:
     charts.nothing_to_show("these seasons")

@@ -29,8 +29,8 @@ p = q.places_summary(q.load_places(e), 2025, 2025).set_index("grp")
 assert (round(p.loc["Faster", "avg_gained"], 2), p.loc["Faster", "n"]) == (0.67, 180), p  # AC-11
 assert (round(p.loc["Slower", "avg_gained"], 2), p.loc["Slower", "n"]) == (0.54, 224), p  # AC-11
 
-st_, wins = q.load_standings(e), q.load_wins(e)
-sh = q.top3_share(st_, wins, 2000, 2025).set_index("year")
+st_ = q.load_standings(e)
+sh = q.top3_share(e, 2000, 2025).set_index("year")
 assert (sh.loc[2025, "top_points"], sh.loc[2025, "points"]) == (1753, 2640), sh.loc[2025]  # AC-13
 assert (sh.loc[2025, "top_wins"], sh.loc[2025, "wins"]) == (24, 24), sh.loc[2025]  # AC-13
 assert sh.points_share.idxmin() == 2012 and round(sh.points_share.min(), 3) == 0.613  # AC-14

@@ -17,7 +17,7 @@ ss = q.load_slot_season(e)
 pw = q.pole_win(e, 2025, 2025).iloc[0]
 assert (pw.wins, pw.races) == (16, 24), pw  # AC-1
 
-s = q.by_slot(ss, 2025, 2025).set_index("slot")
+s = q.by_slot(e, ss, 2025, 2025).set_index("slot")
 assert (s.loc[1, "starters"], round(s.loc[1, "avg_finish"], 2), s.loc[1, "wins"], s.loc[1, "podiums"]) == (24, 1.65, 16, 20)  # AC-2
 assert (s.loc[20, "starters"], round(s.loc[20, "avg_finish"], 2), s.loc[20, "wins"]) == (9, 15.0, 0)  # AC-3
 
@@ -38,7 +38,7 @@ assert set(t.circuit_type) <= {"STREET", "ROAD", "RACE"}, t
 cb = q.load_comebacks(e, 2025, 2025)
 assert len(q.comebacks(cb, 11, "Points")) == 48 and len(q.comebacks(cb, 11, "Podium")) == 2
 cb_all = q.load_comebacks(e, 2000, 2025)
-wins_back = q.by_slot(ss, 2000, 2025).query("slot >= 11")["wins"].sum()
+wins_back = q.by_slot(e, ss, 2000, 2025).query("slot >= 11")["wins"].sum()
 wins_back += ss[ss.year.between(2000, 2025) & (ss.slot > 20)]["wins"].sum()
 assert len(q.comebacks(cb_all, 11, "Win")) == wins_back, wins_back
 

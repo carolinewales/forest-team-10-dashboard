@@ -115,14 +115,17 @@ def comebacks(cb, min_slot, result) -> pd.DataFrame:
         ["gained", "year", "round"], ascending=[False, False, False])
 
 
-def by_slot(slot_season, first, last) -> pd.DataFrame:
-    """1b: one row per grid slot 1-20."""
-    d = _in(slot_season, first, last).query("1 <= slot <= 20")
-    g = d.groupby("slot")[["starters", "finishers", "finish_sum", "wins", "podiums", "scorers"]].sum()
-    g["avg_finish"] = g["finish_sum"] / g["finishers"]
-    for col, name in [("wins", "win_rate"), ("podiums", "podium_rate"), ("scorers", "points_rate")]:
-        g[name] = g[col] / g["starters"]
-    return g.reset_index()
+def by_slot(engine, slot_season, first, last) -> pd.DataFrame:
+    """1b: the team's metrics.grid_slot_results (#7), one row per grid slot 1-20.
+
+    The team's function has no points rate, so that one column still comes from slot_season.
+    """
+    from dashboard.metrics import grid_slot_results
+    g = grid_slot_results(engine, first, last)
+    scorers = _in(slot_season, first, last).query("1 <= slot <= 20").groupby("slot")["scorers"].sum()
+    g = g.merge(scorers.rename("scorers"), left_on="slot", right_index=True, how="left")
+    g["points_rate"] = g["scorers"] / g["starters"]
+    return g
 
 
 def back_of_grid(slot_season, first, last) -> pd.DataFrame:

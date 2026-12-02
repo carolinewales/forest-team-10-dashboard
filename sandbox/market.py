@@ -27,12 +27,12 @@ def standings(_e):
 
 
 @st.cache_data(ttl=600)
-def wins(_e):
-    return q.load_wins(_e)
+def top3_share(_e, first, last):
+    return q.top3_share(_e, first, last)
 
 
 engine = get_engine()
-st_all, wins_all = standings(engine), wins(engine)
+st_all = standings(engine)
 runs_all = q.top3_runs(st_all)
 
 with st.sidebar:
@@ -42,7 +42,7 @@ with st.sidebar:
     st.caption("Top 3 = positions 1–3 in the official constructors' championship. "
                "The season picker drives the chasing-pack leaderboard only.")
 
-share = q.top3_share(st_all, wins_all, first, last)
+share = top3_share(engine, first, last)
 runs = q.runs_overlapping(runs_all, first, last).sort_values(["first", "team"])
 if share.empty:
     charts.nothing_to_show("these seasons")
