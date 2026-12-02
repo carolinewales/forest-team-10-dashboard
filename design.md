@@ -29,6 +29,90 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 4c Top-3 runs by team | Table (`st.dataframe`) | Exact values to look up | |
 | 4d Median and longest top-3 run | The two run tiles | Two numbers, answered directly | |
 
+Numbers in the drawings are examples (2025 values from the spec's acceptance
+criteria where one exists); the app computes every one from the data.
+
+### Saturday: the qualifying package's case
+
+```
+┌ Sidebar ─────────────┐ ┌──────────────────────────────────────────────────────────────┐
+│ Seasons              │ │ Saturday                                                     │
+│ [1958 ━━●━━━━━━●━ 2025]│ │ Takeaway: Pole won 66.7% of races in 2025; a car starting    │
+│  default 2000–2025   │ │ 11th or lower almost never reaches the podium.               │
+│                      │ │                                                              │
+│                      │ │ ┌ Races won ───┐ ┌ Points rate, ──┐ ┌ Podium rate, ──┐       │
+│                      │ │ │ from pole    │ │ 11th or lower  │ │ 11th or lower  │       │
+│                      │ │ │ 66.7%        │ │ 22.4%          │ │ 0.9%           │       │
+│                      │ │ │ +x.x vs avg  │ │ +x.x vs avg    │ │ -x.x vs avg    │       │
+│                      │ │ └──────────────┘ └────────────────┘ └────────────────┘       │
+│                      │ │                                                              │
+│                      │ │ 1a  Pole won 66.7% of races in 2025          [line, by season]│
+│                      │ │     caption: share of races won from grid slot 1, seasons    │
+│                      │ │                                                              │
+│                      │ │ 1b  Grid slot 1 wins 66.7%; slot 20 never wins               │
+│                      │ │     [probability grid: start slot 1–20 down, finish across] │
+│                      │ │     [table: slot · starters · avg finish · win % · podium %] │
+│                      │ │                                                              │
+│                      │ │ 1c  22.4% of cars starting 11th or lower scored points       │
+│                      │ │     [line, by season]  (podium rate is the third tile)       │
+└──────────────────────┘ └──────────────────────────────────────────────────────────────┘
+```
+
+### Race day: the race-day package's case
+
+```
+┌ Sidebar ─────────────┐ ┌──────────────────────────────────────────────────────────────┐
+│ Seasons              │ │ Race day                                                     │
+│ [1994 ━━●━━━━━━●━ 2025]│ │ Takeaway: Mechanical retirements fell from 24.6% (2000) to   │
+│  default 2000–2025   │ │ 3.2% (2025); faster pit stops gain only a fraction of a place.│
+│                      │ │                                                              │
+│                      │ │ ┌ Mechanical ──┐ ┌ Top-10 starters┐ ┌ Places gained, ─┐      │
+│                      │ │ │ retirements  │ │ mechanical rate│ │ faster stoppers │      │
+│                      │ │ │ 3.2%         │ │ 2.1%           │ │ 0.67            │      │
+│                      │ │ │ -21.4 vs 2000│ │ -x.x vs avg    │ │ +0.13 vs slower │      │
+│                      │ │ └──────────────┘ └────────────────┘ └─────────────────┘      │
+│                      │ │                                                              │
+│                      │ │ ── Reliability ──                                            │
+│                      │ │ 2a  Mechanical retirements fell to 3.2%  │ 2b  Top-10 starters│
+│                      │ │     [line, by season]                    │     at 2.1%       │
+│                      │ │                                          │     [line]        │
+│                      │ │ ── Pit crew ──                                               │
+│                      │ │ 3a  McLaren had a 23.113 s median stop and won the title     │
+│                      │ │     [scatter: median stop (s) across, championship           │
+│                      │ │      position down, one dot per team-season]                 │
+│                      │ │                                                              │
+│                      │ │ 3b  Faster stoppers gained 0.67 places, slower 0.54          │
+│                      │ │     [ranked bar: two bars]                                   │
+└──────────────────────┘ └──────────────────────────────────────────────────────────────┘
+```
+
+### Market: who to sell to
+
+```
+┌ Sidebar ─────────────┐ ┌──────────────────────────────────────────────────────────────┐
+│ Seasons              │ │ Market                                                       │
+│ [1958 ━━●━━━━━━●━ 2025]│ │ Takeaway: The top 3 took 66.4% of points and every win in    │
+│  default 2000–2025   │ │ 2025; Ferrari leads a chasing pack of 7.                     │
+│                      │ │                                                              │
+│ Chasing-pack season  │ │ ┌ Top-3 share ┐ ┌ Top-3 share ┐ ┌ Median top-3 ┐ ┌ Longest ┐│
+│ [ 2025 ▾ ]           │ │ │ of points   │ │ of wins     │ │ run          │ │ run     ││
+│  drives 4b only      │ │ │ 66.4%       │ │ 100.0%      │ │ 4 seasons    │ │ 15      ││
+│                      │ │ └─────────────┘ └─────────────┘ └──────────────┘ └─────────┘│
+│                      │ │                                                              │
+│                      │ │ 4a  The top 3 took 66.4% of points in 2025                   │
+│                      │ │     [line: points share]  │  [line: wins share]              │
+│                      │ │                                                              │
+│                      │ │ 4b  Ferrari led the chasing pack, 53 points behind 3rd       │
+│                      │ │     [ranked bar: points, 4th place and below]                │
+│                      │ │     [table: team · position · points · gap to 3rd]           │
+│                      │ │                                                              │
+│                      │ │ 4c  Ferrari's 15-season run is the longest; Red Bull's is    │
+│                      │ │     still going                                              │
+│                      │ │     [table: team · first season · last season · length]      │
+│                      │ │ 4d  answered by the median and longest run tiles             │
+└──────────────────────┘ └──────────────────────────────────────────────────────────────┘
+```
+
 ---
 
 ## Make it yours
