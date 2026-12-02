@@ -113,3 +113,12 @@ def grid_slot_results(engine: sqlalchemy.Engine, first: int, last: int) -> pd.Da
     df["win_rate"] = df["wins"] / df["starters"]
     df["podium_rate"] = df["podiums"] / df["starters"]
     return df
+
+
+def back_of_grid_rates(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Question 1c: share of cars starting 11th or lower that score points or reach the podium.
+
+    One row per season first..last: starters (grid slot 11 or lower), points_finishes,
+    points_rate, podiums, podium_rate. Starters exclude DNS, DNQ, DNP and EX.
+    """
+    raise NotImplementedError("Issue #8")
