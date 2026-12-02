@@ -30,3 +30,12 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """What this database is, in one row. Every course database has it."""
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
+
+
+def pole_win_rate(engine: sqlalchemy.Engine, start_year: int, end_year: int) -> pd.DataFrame:
+    """Share of races won from pole position (grid slot 1), one row per season.
+
+    Columns: year, races, pole_wins, pole_win_rate (a fraction, 0 to 1).
+    Seasons run from start_year to end_year, both included.
+    """
+    raise NotImplementedError("Issue #6")
