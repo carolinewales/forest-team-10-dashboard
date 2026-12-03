@@ -303,14 +303,13 @@ def market():
                     "Unbroken runs of consecutive seasons in the top 3 of the official constructors' championship. "
                     f"Every run that overlaps {lo}–{hi} is listed at its full length, including seasons outside "
                     "that range. Ongoing: the run reaches 2025.")
-    last_season = runs["last_season"].astype(str)
-    table = runs.assign(
-        Team=runs["team"], Length=runs["length"],
-        **{"First season": runs["first_season"].astype(str),
-           "Last season": last_season.where(~runs["ongoing"], last_season + " (ongoing)")})
-    table = table.sort_values(["Length", "First season"], ascending=[False, True])
+    table = runs.sort_values(["length", "first_season"], ascending=[False, True]).rename(columns={
+        "team": "Team", "first_season": "First season", "last_season": "Last season", "length": "Length"})
+    # Seasons as text, so "2025 (ongoing)" fits and both columns line up.
+    table = table.astype({"First season": str, "Last season": str})
+    table.loc[table["ongoing"], "Last season"] += " (ongoing)"
     st.dataframe(table[["Team", "First season", "Last season", "Length"]], hide_index=True,
-                 column_config={"Length": st.column_config.NumberColumn("Length", help="Seasons in a row")})
+                 column_config={"Length": st.column_config.NumberColumn(help="Seasons in a row")})
 
 
 st.navigation([
