@@ -178,7 +178,8 @@ the chart with the team before building it, and add a row here.
 - A category keeps the same color on every chart.
 - On a tile's comparison, green marks a change for the better and red a
   change for the worse. Where a lower number is better, such as mechanical
-  retirements, a fall is green.
+  retirements, a fall is green. Where neither direction is better, such as
+  the top-3 share, the comparison is gray.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Nothing decorative: no 3-D, no background images, gridlines only where
   reading a value needs them.

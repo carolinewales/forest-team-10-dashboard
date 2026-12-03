@@ -113,6 +113,7 @@ Values were taken from the `gridline` database on 2026-11-30 using the definitio
 - **AC-17** (question 4c): Given the Market screen, when the seasons are set to 2000–2025, then Ferrari's run shows 1994–2008 with length 15 (seasons before 2000 counted) and Red Bull's run 2016–2025 is marked ongoing.
 - **AC-18** (question 4d): Given the Market screen, when the seasons are set to 2000–2025, then 19 top-3 runs are summarised with a median length of 4 seasons and a longest of 15.
 - **AC-19** (questions 4a–4d): Given the Market screen, when it first opens, then the season slider spans 1958–2025 set to 2000–2025, and the chasing-pack season is 2025.
+- **AC-20** (question 4a): Given the Market screen, when the chosen seasons include 2007, then it shows the note "2007: McLaren won 8 of 17 races but was excluded from the championship, so its wins are not in the top-3 share." When they do not include 2007, the note is not shown.
 
 ## Out of scope
 
