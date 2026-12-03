@@ -16,8 +16,8 @@ from tests.conftest import SECRETS, scalar
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
 
 
-@pytest.fixture(scope="module")
-def saturday_2025(engine):  # engine: skips these tests when there are no secrets
+def open_app():
+    """The real app, connected to the team database, as a viewer first sees it."""
     # test_db_settings loads a secrets file with a fake host into this process, and the
     # connection to it stays cached; start clean. shortcut: _reset is Streamlit-private.
     # Imported here: importing these at collection time breaks test_db_settings.
@@ -30,6 +30,13 @@ def saturday_2025(engine):  # engine: skips these tests when there are no secret
     at =AppTest.from_file(str(APP), default_timeout=120)
     at.secrets["connections"] = tomllib.loads(SECRETS.read_text())["connections"]
     at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+@pytest.fixture(scope="module")
+def saturday_2025(engine):  # engine: skips these tests when there are no secrets
+    at = open_app()
     at.slider(key="saturday_seasons").set_value((2025, 2025)).run()
     assert not at.exception, at.exception
     return at
