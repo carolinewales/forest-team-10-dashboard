@@ -57,8 +57,8 @@ div.lede b { color: RED; font-weight: 800; }
   padding: 2px 12px; border-radius: 3px; letter-spacing: .12em; font-size: .78rem; margin-bottom: 6px;
   text-transform: uppercase; }
 .sector.ghost { background: transparent; border: 1px solid RED; color: RED; }
-.sec-title { font-size: 1.7rem; font-weight: 700; margin: 2px 0 2px; color: INK; }
-.sec-note { color: MUTED; font-size: .92rem; margin-bottom: 6px; }
+.sec-title { font-size: 1.8rem; font-weight: 800; margin: 2px 0 2px; color: INK; }
+.sec-note { color: #C9CED6; font-size: .95rem; margin-bottom: 6px; }
 .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px 0 12px; }
 
 /* Leaderboard (timing tower) rows */
@@ -294,9 +294,12 @@ def skin(fig, height: int):
 def mark_eras(fig, first: int, last: int):
     """Dotted line and short label for each rule change inside the range."""
     for i, (year, label) in enumerate((y, l) for y, l in ERAS.items() if first < y <= last):
-        fig.add_vline(x=year, line={"color": "#3A3F49", "dash": "dot", "width": 1})
-        fig.add_annotation(x=year, y=1.07 if i % 2 == 0 else 1.0, yref="paper", text=label.upper(),
-                           showarrow=False, xanchor="left", xshift=3,
-                           font={"size": 10, "color": MUTED, "family": FONT})
-    fig.update_layout(margin={"t": 36})
+        fig.add_vline(x=year, line={"color": "#8A919C", "dash": "dash", "width": 1.2})
+        # Two rows of tags, both above the plot so they never cover the data.
+        fig.add_annotation(x=year, y=1.0, yshift=30 if i % 2 == 0 else 4, yanchor="bottom", yref="paper",
+                           text=f"<b>{label.upper()}</b>", showarrow=False, xanchor="left", xshift=3,
+                           bgcolor="rgba(22,24,30,.92)",
+                           bordercolor="#5A606B", borderwidth=1, borderpad=3,
+                           font={"size": 11, "color": "#F2F3F5", "family": FONT})
+    fig.update_layout(margin={"t": 64})
     return fig

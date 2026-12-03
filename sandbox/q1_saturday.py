@@ -95,9 +95,6 @@ f1.section("Sector 1 · 1a", f"Pole won {pct(latest_pw.rate)} of races in {yr}",
            "Dotted lines mark rule changes.")
 trend = charts.trend_line(pw, "year", "rate", "percent")
 trend.update_traces(line={"width": 3}, fill="tozeroy", fillcolor="rgba(225,6,0,0.10)")
-trend.add_hline(y=pw.rate.mean(), line={"color": MUTED, "dash": "dash", "width": 1},
-                annotation_text=f"AVG {pct(pw.rate.mean())}", annotation_position="bottom left",
-                annotation_font={"color": MUTED, "size": 10})
 trend.update_xaxes(range=[first - 0.5, last + 0.5])  # fixed axes: no rescaling while the car draws
 trend.update_yaxes(tickformat=".0%", range=[0, max(pw["rate"].max() * 1.12, 0.05)])
 race_chart(f1.mark_eras(f1.skin(trend, 340), first, last), pw["year"], pw["rate"], trace=0, height=340, team="McLaren")
