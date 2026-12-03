@@ -184,8 +184,8 @@ def market():
     st.write(f"The top 3 took {points_text} of points and {wins_text} in {hi}; "
              f"{leader} led a chasing pack of {team_count} in {season}.")
     charts.kpi_row([
-        season_tile("Top-3 share of points", share, "top3_points_share"),
-        season_tile("Top-3 share of wins", share, "top3_win_share"),
+        season_tile("Top-3 share of points", share, "top3_points_share") | {"neutral": True},
+        season_tile("Top-3 share of wins", share, "top3_win_share") | {"neutral": True},
     ])
 
     # 4a: both lines share one scale, so they can be compared by eye.
