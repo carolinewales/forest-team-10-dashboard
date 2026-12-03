@@ -147,3 +147,23 @@ def test_ac18_market_screen(engine):
     assert float(tile(market, "Longest top-3 run").split()[0]) == 15
     # The tiles summarise the 19 runs listed in the table.
     assert len(runs_table(market)) == 19
+
+
+def test_ac17_ac18_follow_the_slider(engine):
+    """4c's headline reads correctly in its special cases, and the run tiles move with the seasons."""
+    market = open_market()
+    headlines, tiles = {}, {}
+    for seasons in [(1980, 1990), (2025, 2025), (1980, 1981)]:
+        market.slider(key="market_seasons").set_value(seasons).run()
+        assert not market.exception, market.exception
+        headlines[seasons] = [h.value for h in market.subheader if "longest" in h.value]
+        tiles[seasons] = (tile(market, "Median top-3 run"), tile(market, "Longest top-3 run"))
+    assert headlines == {
+        # No run in the range is ongoing: only the longest is named.
+        (1980, 1990): ["McLaren's 10-season run is the longest"],
+        # The longest run is itself ongoing: the team is named once.
+        (2025, 2025): ["Red Bull's 10-season run is the longest and is still going"],
+        # Williams 1979-1981 and Renault 1981-1983 tie: neither is called the only longest.
+        (1980, 1981): ["Williams and Renault tie for the longest run, at 3 seasons each"],
+    }
+    assert tiles[(1980, 1990)] == ("2 seasons", "10 seasons")
