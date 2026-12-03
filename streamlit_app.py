@@ -42,6 +42,16 @@ def load_mechanical_rates(first, last):
 
 
 @st.cache_data(ttl=600)
+def load_team_pit_stops(first, last):
+    return metrics.team_pit_stops(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
+def load_places_gained(first, last):
+    return metrics.places_gained_by_stop_speed(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
 def load_top3_share(first, last):
     return metrics.top3_share(db.get_engine(), first, last)
 
@@ -110,6 +120,11 @@ def saturday():
 def race_day():
     lo, hi = st.sidebar.slider("Seasons", 1994, 2025, (2000, 2025), key="race_day_seasons")
     mech = load_mechanical_rates(lo, hi)
+    teams = load_team_pit_stops(lo, hi).dropna(subset=["position"])  # teams outside the championship have no position
+    gained = load_places_gained(lo, hi)
+    gained = gained[gained["year"].isna()].set_index("group")  # the two rows for the whole range
+    champions = teams[(teams["year"] == hi) & (teams["position"] == 1)]
+    have_pit = not champions.empty and {"faster", "slower"} <= set(gained.index)  # else show a note, not an error
 
     first, latest = mech["mech_rate"].iloc[0], mech["mech_rate"].iloc[-1]
     first_text, latest_text = charts.fmt(first, "percent"), charts.fmt(latest, "percent")
@@ -121,14 +136,24 @@ def race_day():
         takeaway = f"{verb} from {first_text} ({lo}) to {latest_text} ({hi})"
         short_takeaway = f"{verb} to {latest_text}"
 
-    st.title("Race day")
-    st.write(f"Mechanical retirements {takeaway}; among cars starting in the top 10 the rate was "
-             f"{top10_text} in {hi}.")
-    charts.kpi_row([
+    tiles = [
         {"label": "Mechanical retirement rate", "value": latest, "kind": "percent",
          "delta": latest - first if len(mech) > 1 else None, "versus": f"vs {lo}", "lower_is_better": True},
         season_tile("Top-10 starters' mechanical rate", mech, "top10_rate") | {"lower_is_better": True},
-    ])
+    ]
+    pit_takeaway = ""
+    if have_pit:
+        faster, slower = gained.loc["faster"], gained.loc["slower"]
+        faster_text, slower_text = (charts.fmt(g["places_gained"], "number") for g in (faster, slower))
+        pit_takeaway = (f" Drivers with faster pit stops gained {faster_text} places on average, "
+                        f"against {slower_text} for slower ones.")
+        tiles.append({"label": "Places gained, faster stoppers", "value": faster["places_gained"], "kind": "number",
+                      "delta": faster["places_gained"] - slower["places_gained"], "versus": "vs slower"})
+
+    st.title("Race day")
+    st.write(f"Mechanical retirements {takeaway}; among cars starting in the top 10 the rate was "
+             f"{top10_text} in {hi}.{pit_takeaway}")
+    charts.kpi_row(tiles)
 
     st.header("Reliability")
     # 2a and 2b share one scale, so the two lines can be compared by eye.
@@ -148,6 +173,33 @@ def race_day():
         fig = charts.trend_line(mech.rename(columns={"year": "Season", "top10_rate": "Top-10 starters' mechanical rate"}),
                                 "Season", "Top-10 starters' mechanical rate", kind="percent")
         charts.show(fig.update_yaxes(range=[0, axis_top]))
+
+    st.header("Pit crew")
+    if not have_pit:
+        charts.nothing_to_show("these seasons")
+        return
+    # 3a: one dot per team per season; the latest season's champion is the headline and the accent.
+    champion = champions.iloc[0]
+    teams = teams.assign(
+        Dot=teams["team"] + " " + teams["year"].astype(str) + ", " + teams["stops"].astype(str) + " stops",
+        **{"Median stop (s)": teams["median_stop"], "Championship position": teams["position"]})
+    charts.headline(f"{champion['team']} had a {charts.fmt(champion['median_stop'], 'seconds')} median stop "
+                    f"and won the {hi} title",
+                    "Each team's median pit-stop time against its final constructors' championship position, "
+                    f"one dot per team per season, {lo}-{hi}. Stops over twice the race median are left out.")
+    charts.show(charts.scatter(teams, "Median stop (s)", "Championship position", "Dot",
+                               x_kind="seconds", highlight=f"{champion['team']} {hi}, {champion['stops']} stops",
+                               reverse_y=True))
+
+    # 3b: two bars, drivers whose stops were faster than their race's median against slower.
+    charts.headline(f"Faster stoppers gained {faster_text} places, slower {slower_text}",
+                    f"Average places gained from grid to finish, by whether a driver's stops were faster or slower "
+                    f"than their race's median, {lo}-{hi}.")
+    bars = gained.reset_index().assign(
+        Group=lambda d: d["group"].map({"faster": "Faster stops", "slower": "Slower stops"})
+        + " (" + d["driver_races"].map("{:,}".format) + " driver-races)")
+    # The accent stays on the faster group, the one the question is about, whichever bar is longer.
+    charts.show(charts.ranked_bar(bars, "Group", "places_gained", kind="number", highlight=bars["Group"].iloc[0]))
 
 
 def number_repeats(teams):
