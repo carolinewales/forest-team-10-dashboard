@@ -50,7 +50,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
 <div id="wrap"><div id="chart"></div><div id="car">__CAR__</div>
 <button id="replay">&#9654;&nbsp; REPLAY</button></div>
 <script>
-const SPEC = __SPEC__, T = __TRACE__, XS = __XS__, YS = __YS__;
+const SPEC = __SPEC__, T = __TRACE__, XS = __XS__, YS = __YS__, GLOW = '__GLOW__';
 const gd = document.getElementById('chart'), car = document.getElementById('car');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let driving = null, at = XS.length - 1;
@@ -81,30 +81,44 @@ function parkBeside(x, y, deg) {
     car.style.transform = `translate(${cx + 2}px, ${cy - 17}px) scaleX(-1) rotate(${-deg}deg)`;
   }
 }
-function reveal(k, x, y) {  // show the line up to point k, plus the car's current spot
-  Plotly.restyle(gd, {x: [XS.slice(0, k + 1).concat(x === undefined ? [] : [x])],
-                      y: [YS.slice(0, k + 1).concat(y === undefined ? [] : [y])]}, [T]);
+// The traced line and its fill, as Plotly drew them (curved, so the car follows the real path).
+function part(cls) { const tr = gd.querySelectorAll('.scatterlayer .trace')[T]; return tr && tr.querySelector(cls); }
+function decorate() { const p = part('path.js-line'); if (p) p.style.filter = 'drop-shadow(0 0 5px ' + GLOW + ')'; }
+function hide(d) {  // draw the line up to length d, and the fill only up to the car
+  const p = part('path.js-line'), fp = part('path.js-fill');
+  if (!p) return 0;
+  const len = p.getTotalLength();
+  p.style.strokeDasharray = len; p.style.strokeDashoffset = Math.max(0, len - d);
+  if (fp) {
+    const bb = fp.getBBox(), x = p.getPointAtLength(Math.min(d, len)).x;
+    fp.style.clipPath = `inset(-20px ${Math.max(0, bb.x + bb.width - x)}px -20px -20px)`;
+  }
+  return len;
 }
 function finish() {
   if (driving) cancelAnimationFrame(driving);
-  driving = null; reveal(XS.length - 1);
+  driving = null;
+  const p = part('path.js-line'), fp = part('path.js-fill');
+  if (p) { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }
+  if (fp) fp.style.clipPath = '';
   at = XS.length - 1; car.classList.add('glide'); place(XS[at], YS[at], angleAt(at));
 }
 function drive() {
   if (still) { car.style.opacity = 1; return finish(); }
+  const p = part('path.js-line');
+  if (!p) { car.style.opacity = 1; return finish(); }
   car.classList.remove('glide'); car.style.opacity = 1;
-  const pts = XS.map((x, i) => px(x, YS[i])), cum = [0];
-  for (let i = 1; i < pts.length; i++)
-    cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const total = cum[cum.length - 1], ms = Math.min(3200, 900 + total * 2.2), t0 = performance.now();
+  const L = gd._fullLayout, len = hide(0);
+  const ms = Math.min(6000, 2000 + len * 3.5), t0 = performance.now();
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   function step(now) {
-    const d = ease(Math.min(1, (now - t0) / ms)) * total;
-    let i = 0; while (i < cum.length - 2 && cum[i + 1] < d) i++;
-    const f = (d - cum[i]) / Math.max(1e-6, cum[i + 1] - cum[i]);
-    const x = XS[i] + (XS[i + 1] - XS[i]) * f, y = YS[i] + (YS[i + 1] - YS[i]) * f;
-    reveal(i, x, y); place(x, y, angleAt(i));
-    if (d < total) driving = requestAnimationFrame(step); else finish();
+    const d = ease(Math.min(1, (now - t0) / ms)) * len;
+    hide(d);
+    const a = p.getPointAtLength(Math.max(0, d - 2)), b = p.getPointAtLength(Math.min(len, d + 2));
+    const pt = p.getPointAtLength(d);
+    const deg = Math.max(-35, Math.min(35, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI));
+    car.style.transform = `translate(${pt.x + L._size.l - 29}px, ${pt.y + L._size.t - 17}px) rotate(${deg}deg)`;
+    if (d < len) driving = requestAnimationFrame(step); else finish();
   }
   driving = requestAnimationFrame(step);
 }
@@ -113,7 +127,8 @@ Plotly.newPlot(gd, SPEC.data, SPEC.layout, {displayModeBar: false, responsive: t
   // Slot the car between the plot and Plotly's top layer, so hover boxes always draw over it.
   const box = gd.querySelector('.svg-container'), layers = box.querySelectorAll('svg.main-svg');
   box.insertBefore(car, layers[layers.length - 1]);
-  reveal(0);
+  decorate(); if (!still) hide(0);
+  gd.on('plotly_afterplot', decorate);  // Plotly redraws the line on resize
   gd.on('plotly_hover', e => {
     const p = e.points.find(q => q.curveNumber === T) || e.points[0];
     if (driving) finish();
@@ -138,7 +153,24 @@ def race_chart(fig, xs, ys, trace: int, height: int, team: str) -> None:
     margin = {**fig.layout.margin.to_plotly_json(), "l": 64, "r": 130, "b": 56}
     fig.update_layout(height=height, hovermode="x", margin=margin)
     body, accent, glow = TEAMS[team]
+    # Smooth-glow look: curved lines, the traced line in the team colour fading to clear below it.
+    old = fig.data[trace].line.color
+    for tr in fig.data:
+        if tr.type == "scatter":
+            tr.line.shape, tr.line.smoothing = "spline", 0.9
+    main = fig.data[trace]
+    main.line.color, main.line.width = glow, 3
+    if main.fill:
+        rgb = tuple(int(glow[i:i + 2], 16) for i in (1, 3, 5))
+        main.fillgradient = {"type": "vertical",
+                             "colorscale": [[0, f"rgba{(*rgb, 0)}"], [1, f"rgba{(*rgb, 0.28)}"]]}
+    for a in fig.layout.annotations:  # the traced line's end label follows its new colour
+        if old and a.font.color == old:
+            a.font.color = glow
+    fig.update_yaxes(gridcolor="rgba(255,255,255,0.06)", griddash="dot")
+    fig.update_layout(hoverlabel_bordercolor=glow)
     html = (TEMPLATE.replace("__PJS__", get_plotlyjs_version())
+            .replace("__GLOW__", glow)
             .replace("__COLOURS__", f"--body: {body}; --accent: {accent}; --glow: {glow}aa;")
             .replace("__CAR__", CAR_SVG.replace("<svg ", f'<svg aria-label="{team} car" ', 1))
             .replace("__SPEC__", fig.to_json())
