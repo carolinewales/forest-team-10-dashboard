@@ -36,10 +36,36 @@ def load_back_of_grid_rates(first, last):
     return metrics.back_of_grid_rates(db.get_engine(), first, last)
 
 
+@st.cache_data(ttl=600)
+def load_mechanical_rates(first, last):
+    return metrics.mechanical_rates(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
+def load_team_pit_stops(first, last):
+    return metrics.team_pit_stops(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
+def load_places_gained(first, last):
+    return metrics.places_gained_by_stop_speed(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
+def load_top3_share(first, last):
+    return metrics.top3_share(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
+def load_chasing_pack(season):
+    return metrics.chasing_pack(db.get_engine(), season)
+
+
 def season_tile(label, df, col, kind="percent"):
-    """Latest season in range against the range average."""
+    """Latest season in range against the range average; one season alone has no comparison."""
     latest, avg = df[col].iloc[-1], df[col].mean()
-    return {"label": label, "value": latest, "kind": kind, "delta": latest - avg, "versus": "vs range average"}
+    delta = latest - avg if len(df) > 1 else None
+    return {"label": label, "value": latest, "kind": kind, "delta": delta, "versus": "vs range average"}
 
 
 def saturday():
@@ -91,6 +117,161 @@ def saturday():
                                   "Season", "Points rate, 11th or lower", kind="percent"))
 
 
+def race_day():
+    lo, hi = st.sidebar.slider("Seasons", 1994, 2025, (2000, 2025), key="race_day_seasons")
+    mech = load_mechanical_rates(lo, hi)
+    teams = load_team_pit_stops(lo, hi).dropna(subset=["position"])  # teams outside the championship have no position
+    gained = load_places_gained(lo, hi)
+    gained = gained[gained["year"].isna()].set_index("group")  # the two rows for the whole range
+    champions = teams[(teams["year"] == hi) & (teams["position"] == 1)]
+    have_pit = not champions.empty and {"faster", "slower"} <= set(gained.index)  # else show a note, not an error
+
+    first, latest = mech["mech_rate"].iloc[0], mech["mech_rate"].iloc[-1]
+    first_text, latest_text = charts.fmt(first, "percent"), charts.fmt(latest, "percent")
+    top10_text = charts.fmt(mech["top10_rate"].iloc[-1], "percent")
+    if first_text == latest_text:  # one season chosen, or no change at the precision shown
+        takeaway, short_takeaway = f"were {latest_text} ({hi})", f"were {latest_text}"
+    else:
+        verb = "fell" if latest < first else "rose"
+        takeaway = f"{verb} from {first_text} ({lo}) to {latest_text} ({hi})"
+        short_takeaway = f"{verb} to {latest_text}"
+
+    tiles = [
+        {"label": "Mechanical retirement rate", "value": latest, "kind": "percent",
+         "delta": latest - first if len(mech) > 1 else None, "versus": f"vs {lo}", "lower_is_better": True},
+        season_tile("Top-10 starters' mechanical rate", mech, "top10_rate") | {"lower_is_better": True},
+    ]
+    pit_takeaway = ""
+    if have_pit:
+        faster, slower = gained.loc["faster"], gained.loc["slower"]
+        faster_text, slower_text = (charts.fmt(g["places_gained"], "number") for g in (faster, slower))
+        pit_takeaway = (f" Drivers with faster pit stops gained {faster_text} places on average, "
+                        f"against {slower_text} for slower ones.")
+        tiles.append({"label": "Places gained, faster stoppers", "value": faster["places_gained"], "kind": "number",
+                      "delta": faster["places_gained"] - slower["places_gained"], "versus": "vs slower"})
+
+    st.title("Race day")
+    st.write(f"Mechanical retirements {takeaway}; among cars starting in the top 10 the rate was "
+             f"{top10_text} in {hi}.{pit_takeaway}")
+    charts.kpi_row(tiles)
+
+    st.header("Reliability")
+    # 2a and 2b share one scale, so the two lines can be compared by eye.
+    axis_top = mech[["mech_rate", "top10_rate"]].max().max() * 1.1
+    left, right = st.columns(2)
+    with left:  # 2a
+        charts.headline(f"Mechanical retirements {short_takeaway}",
+                        f"Share of race starters who retired with a mechanical failure, by season, {lo}–{hi}. "
+                        "Accidents and collisions are not counted.")
+        fig = charts.trend_line(mech.rename(columns={"year": "Season", "mech_rate": "Mechanical retirement rate"}),
+                                "Season", "Mechanical retirement rate", kind="percent")
+        charts.show(fig.update_yaxes(range=[0, axis_top]))
+    with right:  # 2b
+        charts.headline(f"Top-10 starters were at {top10_text}",
+                        f"The same share, counting only starters from grid slots 1–10, by season, {lo}–{hi}. "
+                        "Accidents and collisions are not counted.")
+        fig = charts.trend_line(mech.rename(columns={"year": "Season", "top10_rate": "Top-10 starters' mechanical rate"}),
+                                "Season", "Top-10 starters' mechanical rate", kind="percent")
+        charts.show(fig.update_yaxes(range=[0, axis_top]))
+
+    st.header("Pit crew")
+    if not have_pit:
+        charts.nothing_to_show("these seasons")
+        return
+    # 3a: one dot per team per season; the latest season's champion is the headline and the accent.
+    champion = champions.iloc[0]
+    teams = teams.assign(
+        Dot=teams["team"] + " " + teams["year"].astype(str) + ", " + teams["stops"].astype(str) + " stops",
+        **{"Median stop (s)": teams["median_stop"], "Championship position": teams["position"]})
+    charts.headline(f"{champion['team']} had a {charts.fmt(champion['median_stop'], 'seconds')} median stop "
+                    f"and won the {hi} title",
+                    "Each team's median pit-stop time against its final constructors' championship position, "
+                    f"one dot per team per season, {lo}-{hi}. Stops over twice the race median are left out.")
+    charts.show(charts.scatter(teams, "Median stop (s)", "Championship position", "Dot",
+                               x_kind="seconds", highlight=f"{champion['team']} {hi}, {champion['stops']} stops",
+                               reverse_y=True))
+
+    # 3b: two bars, drivers whose stops were faster than their race's median against slower.
+    charts.headline(f"Faster stoppers gained {faster_text} places, slower {slower_text}",
+                    f"Average places gained from grid to finish, by whether a driver's stops were faster or slower "
+                    f"than their race's median, {lo}-{hi}.")
+    bars = gained.reset_index().assign(
+        Group=lambda d: d["group"].map({"faster": "Faster stops", "slower": "Slower stops"})
+        + " (" + d["driver_races"].map("{:,}".format) + " driver-races)")
+    # The accent stays on the faster group, the one the question is about, whichever bar is longer.
+    charts.show(charts.ranked_bar(bars, "Group", "places_gained", kind="number", highlight=bars["Group"].iloc[0]))
+
+
+def number_repeats(teams):
+    """Some older seasons list one team twice (Cooper in 1960, once per engine maker).
+
+    The second becomes "Cooper (entry 2)", or the chart would merge them into one bar.
+    """
+    entry = teams.groupby(teams).cumcount() + 1
+    return teams.where(entry == 1, teams + " (entry " + entry.astype(str) + ")")
+
+
+def market():
+    lo, hi = st.sidebar.slider("Seasons", 1958, 2025, (2000, 2025), key="market_seasons")
+    season = st.sidebar.selectbox("Chasing-pack season", range(2025, 1957, -1), key="chasing_pack_season",
+                                  help="Changes the chasing pack only; the Seasons slider does not affect it.")
+    share = load_top3_share(lo, hi)
+    pack = load_chasing_pack(season)
+
+    points_text = charts.fmt(share["top3_points_share"].iloc[-1], "percent")
+    win_share = share["top3_win_share"].iloc[-1]
+    wins_text = "every win" if win_share == 1 else f"{charts.fmt(win_share, 'percent')} of wins"
+
+    team_count = pack["constructor_id"].nunique()  # teams, not rows: a team can have two
+    pack["team"] = number_repeats(pack["team"])
+    leader, gap = pack["team"].iloc[0], pack["gap"].iloc[0]
+    if gap == 0:
+        gap_text = "level on points with 3rd"
+    elif gap == 1:
+        gap_text = "1 point behind 3rd"
+    else:
+        gap_text = f"{gap:g} points behind 3rd"
+
+    st.title("Market")
+    st.write(f"The top 3 took {points_text} of points and {wins_text} in {hi}; "
+             f"{leader} led a chasing pack of {team_count} in {season}.")
+    charts.kpi_row([
+        season_tile("Top-3 share of points", share, "top3_points_share") | {"neutral": True},
+        season_tile("Top-3 share of wins", share, "top3_win_share") | {"neutral": True},
+    ])
+
+    # 4a: both lines share one scale, so they can be compared by eye.
+    charts.headline(f"The top 3 took {points_text} of points in {hi}",
+                    f"Share of all points (left) and of all race wins (right) that went to the top 3 teams in the "
+                    f"official constructors' championship, by season, {lo}–{hi}.")
+    if lo <= 2007 <= hi:
+        st.caption("2007: McLaren won 8 of 17 races but was excluded from the championship, "
+                   "so its wins are not in the top-3 share.")
+    shares = share[["top3_points_share", "top3_win_share"]]
+    scale = [shares.min().min() - 0.05, shares.max().max() + 0.05]
+    for column, col, label in zip(st.columns(2), shares, ["Top-3 share of points", "Top-3 share of wins"]):
+        with column:
+            st.markdown(f"**{label}**")
+            fig = charts.trend_line(share.rename(columns={"year": "Season", col: label}), "Season", label,
+                                    kind="percent")
+            charts.show(fig.update_yaxes(range=scale))
+
+    # 4b
+    charts.headline(f"{leader} led the chasing pack, {gap_text}",
+                    f"Teams that finished 4th or lower in the {season} constructors' championship: official season "
+                    "points, and how many points each was behind the 3rd-placed team.")
+    table = pack.rename(columns={"team": "Team", "position": "Position", "points": "Points", "gap": "Gap to 3rd"})
+    fig = charts.ranked_bar(table, "Team", "Points", kind="count", highlight=leader, top=len(table))
+    # Half points were awarded in some seasons, so show them; teams level on points stay in championship order.
+    fig.update_traces(texttemplate="%{x:,}", hovertemplate="%{y}: %{x:,}<extra></extra>")
+    charts.show(fig.update_yaxes(categoryorder="array", categoryarray=table["Team"][::-1]))
+    st.dataframe(table[["Team", "Position", "Points", "Gap to 3rd"]], hide_index=True)
+    if team_count < len(pack) or pack["also_top3"].any():
+        st.caption("In this season a team can be listed more than once, by engine maker, and can also be in the top 3.")
+
+
 st.navigation([
     st.Page(saturday, title="Saturday", default=True),
+    st.Page(race_day, title="Race day"),
+    st.Page(market, title="Market"),
 ]).run()
