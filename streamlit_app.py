@@ -42,9 +42,10 @@ def load_mechanical_rates(first, last):
 
 
 def season_tile(label, df, col, kind="percent"):
-    """Latest season in range against the range average."""
+    """Latest season in range against the range average; one season alone has no comparison."""
     latest, avg = df[col].iloc[-1], df[col].mean()
-    return {"label": label, "value": latest, "kind": kind, "delta": latest - avg, "versus": "vs range average"}
+    delta = latest - avg if len(df) > 1 else None
+    return {"label": label, "value": latest, "kind": kind, "delta": delta, "versus": "vs range average"}
 
 
 def saturday():
@@ -115,7 +116,7 @@ def race_day():
              f"{top10_text} in {hi}.")
     charts.kpi_row([
         {"label": "Mechanical retirement rate", "value": latest, "kind": "percent",
-         "delta": latest - first, "versus": f"vs {lo}", "lower_is_better": True},
+         "delta": latest - first if len(mech) > 1 else None, "versus": f"vs {lo}", "lower_is_better": True},
         season_tile("Top-10 starters' mechanical rate", mech, "top10_rate") | {"lower_is_better": True},
     ])
 
