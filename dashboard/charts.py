@@ -9,7 +9,8 @@ In Make it yours the look is the team's to change: change it here and in
 design.md in the same commit.
 
 Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
-"percent" (12.3%, from a fraction such as 0.123).
+"percent" (12.3%, from a fraction such as 0.123), "seasons" (4 seasons,
+4.5 seasons, 1 season; for tiles without a comparison).
 """
 
 import pandas as pd
@@ -39,6 +40,8 @@ def _kind(kind: str, largest: float) -> str:
 
 def fmt(value, kind: str) -> str:
     """One number written the house way, for headlines and captions."""
+    if kind == "seasons":  # a median can end in .5, so keep the half
+        return f"{float(value):g} season{'' if value == 1 else 's'}"
     return _PY[_kind(kind, float(value))].format(float(value))
 
 
