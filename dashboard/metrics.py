@@ -118,6 +118,30 @@ def grid_slot_results(engine: sqlalchemy.Engine, first: int, last: int) -> pd.Da
     return df
 
 
+def grid_finish_probabilities(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Question 1b grid: chance that a car starting in slot s finishes in slot f (both 1-20).
+
+    One row per (start_slot, finish_slot), 400 rows: probability = finishes in that slot
+    divided by all starters from that start slot, so cell (1, 1) is slot 1's win rate.
+    Same starters as grid_slot_results; non-finishers count in the denominator only.
+    """
+    return read_sql(engine, """
+        WITH s AS (
+            SELECT rr.grid_position_number AS start_slot, rr.position_number AS finish
+            FROM race_result rr JOIN race r ON r.id = rr.race_id
+            WHERE rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX')
+              AND rr.grid_position_number BETWEEN 1 AND 20
+              AND r.year BETWEEN :first AND :last
+        )
+        SELECT a.start_slot, f.finish_slot,
+               COUNT(*) FILTER (WHERE s.finish = f.finish_slot)::float / COUNT(*) AS probability
+        FROM generate_series(1, 20) AS a(start_slot)
+        CROSS JOIN generate_series(1, 20) AS f(finish_slot)
+        JOIN s ON s.start_slot = a.start_slot
+        GROUP BY 1, 2 ORDER BY 1, 2
+    """, {"first": first, "last": last})
+
+
 def back_of_grid_rates(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
     """Question 1c: share of cars starting 11th or lower that score points or reach the podium.
 
