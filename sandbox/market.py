@@ -87,7 +87,7 @@ for col, color, name in [("points_share", RED, "Points"), ("wins_share", MUTED, 
                        font={"color": color, "size": 12})
 fig.update_xaxes(showgrid=False, range=[first - 0.5, last + 0.5])
 fig.update_yaxes(tickformat=".0%", range=[0, 1.08])
-race_chart(f1.mark_eras(f1.skin(fig, 360), first, last), share.year, share.points_share, trace=0, height=360)
+race_chart(f1.mark_eras(f1.skin(fig, 360), first, last), share.year, share.points_share, trace=0, height=360, team="Red Bull")
 
 # ---- Sector 2 · 4b: the chasing pack, as a timing tower -----------------------
 if lead is None:

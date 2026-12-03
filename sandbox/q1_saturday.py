@@ -100,7 +100,7 @@ trend.add_hline(y=pw.rate.mean(), line={"color": MUTED, "dash": "dash", "width":
                 annotation_font={"color": MUTED, "size": 10})
 trend.update_xaxes(range=[first - 0.5, last + 0.5])  # fixed axes: no rescaling while the car draws
 trend.update_yaxes(tickformat=".0%", range=[0, max(pw["rate"].max() * 1.12, 0.05)])
-race_chart(f1.mark_eras(f1.skin(trend, 340), first, last), pw["year"], pw["rate"], trace=0, height=340)
+race_chart(f1.mark_eras(f1.skin(trend, 340), first, last), pw["year"], pw["rate"], trace=0, height=340, team="McLaren")
 
 # By track type, as one line: the split showed no real difference, so it doesn't earn a chart.
 TRACK_NAMES = {"RACE": "permanent racetracks", "STREET": "street circuits", "ROAD": "road courses"}
@@ -210,7 +210,7 @@ for col, color, name in [("points_rate", RED, "Points"), ("podium_rate", MUTED, 
                         showarrow=False, xanchor="left", xshift=34, font={"color": color, "size": 12})
 line.update_xaxes(title=None, showgrid=False, range=[first - 0.5, last + 0.5])
 line.update_yaxes(title=None, tickformat=".0%", range=[0, max(back["points_rate"].max() * 1.12, 0.05)])
-race_chart(f1.mark_eras(f1.skin(line, 340), first, last), back["year"], back["points_rate"], trace=0, height=340)
+race_chart(f1.mark_eras(f1.skin(line, 340), first, last), back["year"], back["points_rate"], trace=0, height=340, team="Aston Martin")
 
 # ---- Comeback finder: the real races behind the rates ---------------------------
 st.markdown('<span class="sector ghost">Comeback finder</span>', unsafe_allow_html=True)

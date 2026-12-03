@@ -103,7 +103,7 @@ for col, color, name, short in [("mech_rate", RED, "All starters", "ALL"),
                        font={"color": color, "size": 12})
 fig.update_xaxes(showgrid=False, range=[first - 0.5, last + 0.5])
 fig.update_yaxes(tickformat=".0%", range=[0, max(rel[["mech_rate", "top10_rate"]].max().max() * 1.12, 0.05)])
-race_chart(f1.mark_eras(f1.skin(fig, 360), first, last), rel.year, rel.mech_rate, trace=0, height=360)
+race_chart(f1.mark_eras(f1.skin(fig, 360), first, last), rel.year, rel.mech_rate, trace=0, height=360, team="Mercedes")
 
 # What breaks: the parts behind those retirements, for an era the viewer picks.
 st.markdown('<span class="sector ghost">What breaks</span>', unsafe_allow_html=True)
