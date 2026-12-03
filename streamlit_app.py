@@ -36,6 +36,11 @@ def load_back_of_grid_rates(first, last):
     return metrics.back_of_grid_rates(db.get_engine(), first, last)
 
 
+@st.cache_data(ttl=600)
+def load_mechanical_rates(first, last):
+    return metrics.mechanical_rates(db.get_engine(), first, last)
+
+
 def season_tile(label, df, col, kind="percent"):
     """Latest season in range against the range average."""
     latest, avg = df[col].iloc[-1], df[col].mean()
@@ -91,6 +96,49 @@ def saturday():
                                   "Season", "Points rate, 11th or lower", kind="percent"))
 
 
+def race_day():
+    lo, hi = st.sidebar.slider("Seasons", 1994, 2025, (2000, 2025), key="race_day_seasons")
+    mech = load_mechanical_rates(lo, hi)
+
+    first, latest = mech["mech_rate"].iloc[0], mech["mech_rate"].iloc[-1]
+    first_text, latest_text = charts.fmt(first, "percent"), charts.fmt(latest, "percent")
+    top10_text = charts.fmt(mech["top10_rate"].iloc[-1], "percent")
+    if first_text == latest_text:  # one season chosen, or no change at the precision shown
+        change, takeaway = "were", f"were {latest_text} ({hi})"
+    else:
+        change = "fell to" if latest < first else "rose to"
+        takeaway = f"{change.split()[0]} from {first_text} ({lo}) to {latest_text} ({hi})"
+
+    st.title("Race day")
+    st.write(f"Mechanical retirements {takeaway}; among cars starting in the top 10 the rate was "
+             f"{top10_text} in {hi}.")
+    charts.kpi_row([
+        {"label": "Mechanical retirement rate", "value": latest, "kind": "percent",
+         "delta": latest - first, "versus": f"vs {lo}", "lower_is_better": True},
+        season_tile("Top-10 starters' mechanical rate", mech, "top10_rate") | {"lower_is_better": True},
+    ])
+
+    st.header("Reliability")
+    # 2a and 2b share one scale, so the two lines can be compared by eye.
+    top = mech[["mech_rate", "top10_rate"]].max().max() * 1.1
+    left, right = st.columns(2)
+    with left:  # 2a
+        charts.headline(f"Mechanical retirements {change} {latest_text}",
+                        f"Share of race starters who retired with a mechanical failure, by season, {lo}–{hi}. "
+                        "Accidents and collisions are not counted.")
+        fig = charts.trend_line(mech.rename(columns={"year": "Season", "mech_rate": "Mechanical retirement rate"}),
+                                "Season", "Mechanical retirement rate", kind="percent")
+        charts.show(fig.update_yaxes(range=[0, top]))
+    with right:  # 2b
+        charts.headline(f"Top-10 starters were at {top10_text}",
+                        f"The same share, counting only starters from grid slots 1–10, by season, {lo}–{hi}. "
+                        "Accidents and collisions are not counted.")
+        fig = charts.trend_line(mech.rename(columns={"year": "Season", "top10_rate": "Top-10 starters' mechanical rate"}),
+                                "Season", "Top-10 starters' mechanical rate", kind="percent")
+        charts.show(fig.update_yaxes(range=[0, top]))
+
+
 st.navigation([
     st.Page(saturday, title="Saturday", default=True),
+    st.Page(race_day, title="Race day"),
 ]).run()
