@@ -319,14 +319,21 @@ def chasing_pack(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
     """Teams that finished 4th or lower in one season and how many points they were behind 3rd.
 
     Points are the official standings figures, never recomputed (spec.md, "Points").
-    Columns: constructor_id, team (display name), position, points, gap (3rd's points minus the team's).
+    Columns: constructor_id, team (display name), position, points, gap (3rd's points minus the team's),
+    also_top3 (the same team also finished in the top 3, with another engine maker).
+    One row per standings entry: some older seasons list a team once per engine maker.
     Teams excluded from the championship (no position) are left out.
     """
     return read_sql(
         engine,
         """
         SELECT s.constructor_id, c.name AS team, s.position_number AS position, s.points,
-               t.points - s.points AS gap
+               t.points - s.points AS gap,
+               EXISTS (
+                   SELECT 1 FROM season_constructor_standing b
+                   WHERE b.year = s.year AND b.constructor_id = s.constructor_id
+                     AND b.position_number <= 3
+               ) AS also_top3
         FROM season_constructor_standing s
         JOIN constructor c ON c.id = s.constructor_id
         JOIN season_constructor_standing t ON t.year = s.year AND t.position_number = 3

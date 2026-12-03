@@ -170,6 +170,7 @@ def market():
     win_share = share["top3_win_share"].iloc[-1]
     wins_text = "every win" if win_share == 1 else f"{charts.fmt(win_share, 'percent')} of wins"
 
+    team_count = pack["constructor_id"].nunique()  # teams, not rows: a team can have two
     pack["team"] = number_repeats(pack["team"])
     leader, gap = pack["team"].iloc[0], pack["gap"].iloc[0]
     if gap == 0:
@@ -181,7 +182,7 @@ def market():
 
     st.title("Market")
     st.write(f"The top 3 took {points_text} of points and {wins_text} in {hi}; "
-             f"{leader} led a chasing pack of {len(pack)} in {season}.")
+             f"{leader} led a chasing pack of {team_count} in {season}.")
     charts.kpi_row([
         season_tile("Top-3 share of points", share, "top3_points_share"),
         season_tile("Top-3 share of wins", share, "top3_win_share"),
@@ -213,6 +214,8 @@ def market():
     fig.update_traces(texttemplate="%{x:,}", hovertemplate="%{y}: %{x:,}<extra></extra>")
     charts.show(fig.update_yaxes(categoryorder="array", categoryarray=table["Team"][::-1]))
     st.dataframe(table[["Team", "Position", "Points", "Gap to 3rd"]], hide_index=True)
+    if team_count < len(pack) or pack["also_top3"].any():
+        st.caption("In this season a team can be listed more than once, by engine maker, and can also be in the top 3.")
 
 
 st.navigation([
