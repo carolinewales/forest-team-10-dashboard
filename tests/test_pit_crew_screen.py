@@ -83,3 +83,24 @@ def test_ac11_pit_crew_screen(race_day_2025):
     slower = next(g for g in by_group if "224" in g)
     assert round(by_group[faster], 2) == 0.67
     assert round(by_group[slower], 2) == 0.54
+
+
+def test_review_of_17_opening_sentence_and_headline_year(race_day_2025):
+    at = race_day_2025
+    assert "faster pit stops gained 0.67 places on average, against 0.54 for slower ones" in at.markdown[0].value
+    assert any("won the 2025 title" in h.value for h in at.subheader)
+
+
+def test_review_of_17_no_pit_data_shows_a_note_not_an_error(engine, monkeypatch):
+    """design.md: a filter that leaves no rows shows a short note in place of an error."""
+    import pandas as pd
+
+    from dashboard import metrics
+
+    monkeypatch.setattr(metrics, "team_pit_stops", lambda *a: pd.DataFrame(
+        columns=["year", "constructor_id", "team", "stops", "median_stop", "position"]))
+    monkeypatch.setattr(metrics, "places_gained_by_stop_speed", lambda *a: pd.DataFrame(
+        columns=["year", "group", "driver_races", "places_gained"]))
+    at = open_race_day(2025, 2025)  # open_race_day asserts the page raised no exception
+    assert any("No data for these seasons" in i.value for i in at.info)
+    assert [m.label for m in at.metric] == ["Mechanical retirement rate", "Top-10 starters' mechanical rate"]
