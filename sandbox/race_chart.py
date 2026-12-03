@@ -71,6 +71,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
   #car { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; __COLOURS__
          transform-origin: 108px 29px;  /* pivot on the nose, which sits on the line */
          filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 2px 2px #000); will-change: transform; }
+  .nsewdrag { cursor: crosshair !important; }  /* small cross pointer over the plot */
   #car.exit { transition: transform 1.1s cubic-bezier(.55,0,1,.45), opacity 1.1s ease-in; }
 </style></head><body>
 <div id="wrap"><div id="chart"></div><div id="car">__CAR__</div></div>
@@ -158,12 +159,10 @@ def race_chart(fig, xs, ys, trace: int, height: int, team: str) -> None:
     # Axes that stand out: bright, larger labels on a solid axis line with ticks.
     axis = {"tickfont": {"color": "#F2F3F5", "size": 13}, "showline": True, "linecolor": "#7A818C",
             "linewidth": 1.5, "ticks": "outside", "tickcolor": "#7A818C", "ticklen": 6}
-    # Crosshairs: thin lines across the whole plot, following the cursor (the car is gone by then).
-    cross = {"showspikes": True, "spikemode": "across", "spikesnap": "cursor", "spikecolor": "#F2F3F5",
-             "spikethickness": 1, "spikedash": "solid"}
-    fig.update_xaxes(**axis, **cross)
-    fig.update_yaxes(**axis, **cross, gridcolor="rgba(255,255,255,0.10)", griddash="dot")
-    fig.update_layout(spikedistance=-1)
+    # No zoom or pan: the axes are fixed (the pointer stays a small cross, set in the page CSS).
+    fig.update_xaxes(**axis, fixedrange=True)
+    fig.update_yaxes(**axis, fixedrange=True, gridcolor="rgba(255,255,255,0.10)", griddash="dot")
+    fig.update_layout(dragmode=False)
     # The traced line's average over the range, labelled in a team-colour tag (every car chart has one).
     avg = float(np.mean(ys))
     fig.add_hline(y=avg, line={"color": "#F2F3F5", "dash": "dash", "width": 1.6})
