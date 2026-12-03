@@ -60,7 +60,8 @@ def kpi_row(tiles: list[dict]) -> None:
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
     year"). Set "lower_is_better" where a fall is good news, so it shows
-    green and a rise shows red.
+    green and a rise shows red. Set "neutral" where neither direction is
+    better, so the comparison shows gray.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
@@ -70,8 +71,11 @@ def kpi_row(tiles: list[dict]) -> None:
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta,
-                      delta_color="inverse" if tile.get("lower_is_better") else "normal")
+        if tile.get("neutral"):
+            color = "off"  # Streamlit's name for gray
+        else:
+            color = "inverse" if tile.get("lower_is_better") else "normal"
+        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta, delta_color=color)
 
 
 def ranked_bar(
