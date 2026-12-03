@@ -163,7 +163,7 @@ def race_day():
         **{"Median stop (s)": teams["median_stop"], "Championship position": teams["position"]})
     charts.headline(f"{champion['team']} had a {charts.fmt(champion['median_stop'], 'seconds')} median stop "
                     "and won the title",
-                    f"Each team's median pit-stop time against its final constructors' championship position, "
+                    "Each team's median pit-stop time against its final constructors' championship position, "
                     f"one dot per team per season, {lo}-{hi}. Stops over twice the race median are left out.")
     charts.show(charts.scatter(teams, "Median stop (s)", "Championship position", "Dot",
                                x_kind="seconds", highlight=f"{champion['team']} {hi}, {champion['stops']} stops",
