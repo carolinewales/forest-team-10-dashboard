@@ -5,8 +5,6 @@ metrics.top3_share and metrics.chasing_pack; test_top3_share.py and test_chasing
 reconcile them, counts included (1,753 of 2,640 points, 24 of 24 wins).
 """
 
-import pytest
-
 from dashboard.metrics import read_sql
 from tests.test_saturday_screen import open_app, tile
 
@@ -20,8 +18,7 @@ WHERE s.race_id = (SELECT id FROM race WHERE year = 2025 ORDER BY round DESC LIM
 """
 
 
-@pytest.fixture
-def market(engine):  # engine: skips these tests when there are no secrets
+def open_market():
     """The Market screen as it first opens."""
     at = open_app()
     # shortcut: AppTest.switch_page only opens file-based pages, and ours are functions,
@@ -42,7 +39,8 @@ def chasing_table(at):
     return tables[0]
 
 
-def test_ac13_market_screen(market):
+def test_ac13_market_screen(engine):  # engine: skips these tests when there are no secrets
+    market = open_market()
     market.slider(key="market_seasons").set_value((2025, 2025)).run()
     assert not market.exception, market.exception
     assert tile(market, "Top-3 share of points") == "66.4%"
@@ -51,7 +49,8 @@ def test_ac13_market_screen(market):
     assert any("top 3" in h.value and "66.4%" in h.value for h in market.subheader)
 
 
-def test_ac15_market_screen(market):
+def test_ac15_market_screen(engine):
+    market = open_market()
     table = chasing_table(market)
     assert len(table) == 7
     columns = ["Team", "Position", "Points", "Gap to 3rd"]
@@ -61,8 +60,8 @@ def test_ac15_market_screen(market):
     assert any("Ferrari" in h.value and "53 points" in h.value for h in market.subheader)
 
 
-def test_ac16_market_screen(market, engine):
-    shown = chasing_table(market).set_index("Team")["Points"].astype(float).to_dict()
+def test_ac16_market_screen(engine):
+    shown = chasing_table(open_market()).set_index("Team")["Points"].astype(float).to_dict()
     official = read_sql(engine, OFFICIAL_2025).set_index("team")["points"].astype(float).to_dict()
     assert shown["Ferrari"] == 398
     # Every team on screen carries its official points, and only the top 3 are left out.
