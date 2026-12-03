@@ -22,7 +22,7 @@ REVIEW = date(2026, 12, 14)
 FIRST, LAST = 2000, 2025  # the screens' default seasons
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def evidence(_e):
     ss = q1.load_slot_season(_e)
     standings = q.load_standings(_e)

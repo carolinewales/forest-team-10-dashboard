@@ -21,12 +21,12 @@ from race_chart import race_chart  # noqa: E402
 f1.setup()
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def standings(_e):
     return q.load_standings(_e)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def top3_share(_e, first, last):
     return q.top3_share(_e, first, last)
 

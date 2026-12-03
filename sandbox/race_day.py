@@ -21,22 +21,22 @@ from race_chart import race_chart  # noqa: E402
 f1.setup()
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def reliability(_e):
     return q.load_reliability(_e)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def causes(_e, first, last):
     return q.load_causes(_e, first, last)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def team_stops(_e):
     return q.load_team_stops(_e)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def places(_e):
     return q.load_places(_e)
 

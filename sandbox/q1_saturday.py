@@ -21,37 +21,37 @@ from race_chart import race_chart  # noqa: E402
 f1.setup()
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def slot_season(_engine):
     return q.load_slot_season(_engine)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def pole_win(_engine, first, last):
     return q.pole_win(_engine, first, last)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def back_of_grid(_engine, first, last):
     return q.back_of_grid(_engine, first, last)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def by_slot(_engine, first, last):
     return q.by_slot(_engine, slot_season(_engine), first, last)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def pole_by_type(_engine, first, last):
     return q.pole_win_by_type(_engine, first, last)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def comeback_pool(_engine, first, last):
     return q.load_comebacks(_engine, first, last)
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def finish_grid(_engine, first, last):
     return q.load_finish_grid(_engine, first, last)
 
