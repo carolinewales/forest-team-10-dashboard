@@ -1,4 +1,4 @@
-"""Issue #18: the Market screen's top-3 share and chasing pack (AC-13, AC-15, AC-16).
+"""Issue #18: the Market screen's top-3 share and chasing pack (AC-13, AC-15, AC-16, AC-20).
 
 The screen tests drive the real app and read what a viewer sees. The figures come from
 metrics.top3_share and metrics.chasing_pack; test_top3_share.py and test_chasing_pack.py
@@ -67,3 +67,26 @@ def test_ac16_market_screen(engine):
     # Every team on screen carries its official points, and only the top 3 are left out.
     assert set(official) - set(shown) == {"McLaren", "Mercedes", "Red Bull"}
     assert shown == {team: official[team] for team in shown}
+
+
+NOTE_2007 = ("2007: McLaren won 8 of 17 races but was excluded from the championship, "
+             "so its wins are not in the top-3 share.")
+
+# The note's own numbers, counted from the race results.
+MCLAREN_2007 = """
+SELECT COUNT(*) FILTER (WHERE x.constructor_id = 'mclaren') AS mclaren_wins, COUNT(*) AS races
+FROM race_result x
+JOIN race r ON r.id = x.race_id
+WHERE r.year = 2007 AND x.position_number = 1
+"""
+
+
+def test_ac20_market_screen(engine):
+    assert read_sql(engine, MCLAREN_2007).iloc[0].tolist() == [8, 17]
+    market = open_market()
+    shown = {}
+    for seasons in [(2000, 2025), (2007, 2007), (2000, 2006), (2008, 2025)]:
+        market.slider(key="market_seasons").set_value(seasons).run()
+        assert not market.exception, market.exception
+        shown[seasons] = NOTE_2007 in [c.value for c in market.caption]
+    assert shown == {(2000, 2025): True, (2007, 2007): True, (2000, 2006): False, (2008, 2025): False}
