@@ -150,6 +150,15 @@ def race_day():
         charts.show(fig.update_yaxes(range=[0, axis_top]))
 
 
+def number_repeats(teams):
+    """Some older seasons list one team twice (Cooper in 1960, once per engine maker).
+
+    The second becomes "Cooper (entry 2)", or the chart would merge them into one bar.
+    """
+    entry = teams.groupby(teams).cumcount() + 1
+    return teams.where(entry == 1, teams + " (entry " + entry.astype(str) + ")")
+
+
 def market():
     lo, hi = st.sidebar.slider("Seasons", 1958, 2025, (2000, 2025), key="market_seasons")
     season = st.sidebar.selectbox("Chasing-pack season", range(2025, 1957, -1), key="chasing_pack_season",
@@ -161,12 +170,14 @@ def market():
     win_share = share["top3_win_share"].iloc[-1]
     wins_text = "every win" if win_share == 1 else f"{charts.fmt(win_share, 'percent')} of wins"
 
-    # Some older seasons list one team twice (Cooper in 1960, once per engine maker): number the
-    # repeats, or the chart would merge them into one bar.
-    entry = pack.groupby("team").cumcount() + 1
-    pack["team"] = pack["team"].where(entry == 1, pack["team"] + " (entry " + entry.astype(str) + ")")
+    pack["team"] = number_repeats(pack["team"])
     leader, gap = pack["team"].iloc[0], pack["gap"].iloc[0]
-    gap_text = "level on points with 3rd" if gap == 0 else f"{gap:g} point{'' if gap == 1 else 's'} behind 3rd"
+    if gap == 0:
+        gap_text = "level on points with 3rd"
+    elif gap == 1:
+        gap_text = "1 point behind 3rd"
+    else:
+        gap_text = f"{gap:g} points behind 3rd"
 
     st.title("Market")
     st.write(f"The top 3 took {points_text} of points and {wins_text} in {hi}; "
