@@ -59,7 +59,8 @@ def kpi_row(tiles: list[dict]) -> None:
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    year"). Set "lower_is_better" where a fall is good news, so it shows
+    green and a rise shows red.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
@@ -69,7 +70,8 @@ def kpi_row(tiles: list[dict]) -> None:
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta,
+                      delta_color="inverse" if tile.get("lower_is_better") else "normal")
 
 
 def ranked_bar(
