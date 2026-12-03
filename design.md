@@ -176,6 +176,9 @@ the chart with the team before building it, and add a row here.
 - One accent color for what the headline is about; neutral gray for
   everything else; red only for a loss or a miss.
 - A category keeps the same color on every chart.
+- On a tile's comparison, green marks a change for the better and red a
+  change for the worse. Where a lower number is better, such as mechanical
+  retirements, a fall is green.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Nothing decorative: no 3-D, no background images, gridlines only where
   reading a value needs them.
