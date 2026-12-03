@@ -311,3 +311,62 @@ def chasing_pack(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
         """,
         {"y": season},
     )
+
+
+# The spec's history ends here: the database also holds a later season (2026), left out on purpose.
+HISTORY_LAST_SEASON = 2025
+
+TOP3_RUNS_SQL = """
+    WITH top3 AS (
+        SELECT constructor_id, year,
+               year - ROW_NUMBER() OVER (PARTITION BY constructor_id ORDER BY year) AS run_key
+        FROM season_constructor_standing
+        WHERE position_number <= 3 AND year <= :history_end
+    ), runs AS (
+        -- runs are found over the full history, then kept if they overlap the chosen seasons
+        SELECT constructor_id, MIN(year) AS first_season, MAX(year) AS last_season,
+               COUNT(*) AS length
+        FROM top3
+        GROUP BY constructor_id, run_key
+    )
+"""
+
+
+def top3_runs(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Each unbroken run of consecutive seasons a team finished in the top 3 (question 4c).
+
+    Runs are worked out over the full history and kept if they overlap first..last,
+    so seasons outside the range still count towards a run's length (spec.md, "Top-3 run").
+    Columns: constructor_id, team (display name), first_season, last_season, length,
+    ongoing (True if the run reaches 2025, the last season of the spec's history).
+    """
+    return read_sql(
+        engine,
+        TOP3_RUNS_SQL + """
+        SELECT r.constructor_id, c.name AS team, r.first_season, r.last_season, r.length,
+               r.last_season = :history_end AS ongoing
+        FROM runs r
+        JOIN constructor c ON c.id = r.constructor_id
+        WHERE r.first_season <= :last AND r.last_season >= :first
+        ORDER BY r.first_season, r.last_season, c.name
+        """,
+        {"first": first, "last": last, "history_end": HISTORY_LAST_SEASON},
+    )
+
+
+def top3_run_summary(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """How many top-3 runs overlap first..last, their median length and the longest (question 4d).
+
+    Columns: runs, median_length, longest. One row.
+    """
+    return read_sql(
+        engine,
+        TOP3_RUNS_SQL + """
+        SELECT COUNT(*) AS runs,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY length) AS median_length,
+               MAX(length) AS longest
+        FROM runs
+        WHERE first_season <= :last AND last_season >= :first
+        """,
+        {"first": first, "last": last, "history_end": HISTORY_LAST_SEASON},
+    )
