@@ -41,6 +41,16 @@ def load_mechanical_rates(first, last):
     return metrics.mechanical_rates(db.get_engine(), first, last)
 
 
+@st.cache_data(ttl=600)
+def load_top3_share(first, last):
+    return metrics.top3_share(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
+def load_chasing_pack(season):
+    return metrics.chasing_pack(db.get_engine(), season)
+
+
 def season_tile(label, df, col, kind="percent"):
     """Latest season in range against the range average; one season alone has no comparison."""
     latest, avg = df[col].iloc[-1], df[col].mean()
@@ -140,7 +150,59 @@ def race_day():
         charts.show(fig.update_yaxes(range=[0, axis_top]))
 
 
+def market():
+    lo, hi = st.sidebar.slider("Seasons", 1958, 2025, (2000, 2025), key="market_seasons")
+    season = st.sidebar.selectbox("Chasing-pack season", range(2025, 1957, -1), key="chasing_pack_season",
+                                  help="Changes the chasing pack only; the Seasons slider does not affect it.")
+    share = load_top3_share(lo, hi)
+    pack = load_chasing_pack(season)
+
+    points_text = charts.fmt(share["top3_points_share"].iloc[-1], "percent")
+    win_share = share["top3_win_share"].iloc[-1]
+    wins_text = "every win" if win_share == 1 else f"{charts.fmt(win_share, 'percent')} of wins"
+
+    # Some older seasons list one team twice (Cooper in 1960, once per engine maker): number the
+    # repeats, or the chart would merge them into one bar.
+    entry = pack.groupby("team").cumcount() + 1
+    pack["team"] = pack["team"].where(entry == 1, pack["team"] + " (entry " + entry.astype(str) + ")")
+    leader, gap = pack["team"].iloc[0], pack["gap"].iloc[0]
+    gap_text = "level on points with 3rd" if gap == 0 else f"{gap:g} point{'' if gap == 1 else 's'} behind 3rd"
+
+    st.title("Market")
+    st.write(f"The top 3 took {points_text} of points and {wins_text} in {hi}; "
+             f"{leader} led a chasing pack of {len(pack)} in {season}.")
+    charts.kpi_row([
+        season_tile("Top-3 share of points", share, "top3_points_share"),
+        season_tile("Top-3 share of wins", share, "top3_win_share"),
+    ])
+
+    # 4a: both lines share one scale, so they can be compared by eye.
+    charts.headline(f"The top 3 took {points_text} of points in {hi}",
+                    f"Share of all points (left) and of all race wins (right) that went to the top 3 teams in the "
+                    f"official constructors' championship, by season, {lo}–{hi}.")
+    shares = share[["top3_points_share", "top3_win_share"]]
+    scale = [shares.min().min() - 0.05, shares.max().max() + 0.05]
+    for column, col, label in zip(st.columns(2), shares, ["Top-3 share of points", "Top-3 share of wins"]):
+        with column:
+            st.markdown(f"**{label}**")
+            fig = charts.trend_line(share.rename(columns={"year": "Season", col: label}), "Season", label,
+                                    kind="percent")
+            charts.show(fig.update_yaxes(range=scale))
+
+    # 4b
+    charts.headline(f"{leader} led the chasing pack, {gap_text}",
+                    f"Teams that finished 4th or lower in the {season} constructors' championship: official season "
+                    "points, and how many points each was behind the 3rd-placed team.")
+    table = pack.rename(columns={"team": "Team", "position": "Position", "points": "Points", "gap": "Gap to 3rd"})
+    fig = charts.ranked_bar(table, "Team", "Points", kind="count", highlight=leader, top=len(table))
+    # Half points were awarded in some seasons, so show them; teams level on points stay in championship order.
+    fig.update_traces(texttemplate="%{x:,}", hovertemplate="%{y}: %{x:,}<extra></extra>")
+    charts.show(fig.update_yaxes(categoryorder="array", categoryarray=table["Team"][::-1]))
+    st.dataframe(table[["Team", "Position", "Points", "Gap to 3rd"]], hide_index=True)
+
+
 st.navigation([
     st.Page(saturday, title="Saturday", default=True),
     st.Page(race_day, title="Race day"),
+    st.Page(market, title="Market"),
 ]).run()
