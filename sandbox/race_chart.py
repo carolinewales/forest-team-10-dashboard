@@ -90,7 +90,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
   html, body { margin: 0; background: transparent; overflow: hidden; font-family: 'Titillium Web', sans-serif; }
   #wrap { position: relative; }
   #car { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; __COLOURS__
-         transform-origin: 78px 20px;  /* pivot on the nose, which sits on the line */
+         transform-origin: 46px 20px;  /* pivot on the car's centre, which sits on the line */
          filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 2px 2px #000); will-change: transform; }
   .nsewdrag { cursor: crosshair !important; }  /* small cross pointer over the plot */
   #car.exit { transition: transform 1.1s cubic-bezier(.55,0,1,.45), opacity 1.1s ease-in; }
@@ -101,7 +101,6 @@ const SPEC = __SPEC__, T = __TRACE__, GLOW = '__GLOW__';
 const gd = document.getElementById('chart'), car = document.getElementById('car');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let driving = null, lastY = 0;
-const WHEELBASE = 64;  // px from the rear tyre's contact patch to the front wing tip, at the car's drawn size
 
 // The traced line and its fill, as Plotly drew them, so the car follows the real path.
 function part(cls) { const tr = gd.querySelectorAll('.scatterlayer .trace')[T]; return tr && tr.querySelector(cls); }
@@ -138,16 +137,13 @@ function drive() {
   function step(now) {
     const d = ease(Math.min(1, (now - t0) / ms)) * len;
     hide(d);
-    // Front wing on the line at the tip, rear wheel on the line WHEELBASE px back along it:
-    // the car's angle is the chord between those two contact points, so the whole car rides the line.
+    // The car's centre sits on the line and the car tilts to the line's slope there
+    // (measured over a few px either side, so it eases through corners instead of snapping).
     const pt = p.getPointAtLength(d);
-    // Walk back along the line until the straight-line gap equals the wheelbase (a bent line is longer than its chord).
-    let s = d - WHEELBASE, back = p.getPointAtLength(Math.max(0, s));
-    while (s > 0 && Math.hypot(pt.x - back.x, pt.y - back.y) < WHEELBASE) { s -= 1; back = p.getPointAtLength(Math.max(0, s)); }
-    const ahead = d > WHEELBASE ? pt : p.getPointAtLength(Math.min(len, WHEELBASE));  // start: aim down the first stretch
-    const deg = Math.max(-70, Math.min(70, Math.atan2(ahead.y - back.y, ahead.x - back.x) * 180 / Math.PI));
+    const a = p.getPointAtLength(Math.max(0, d - 6)), b = p.getPointAtLength(Math.min(len, d + 6));
+    const deg = Math.max(-70, Math.min(70, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI));
     lastY = pt.y + L._size.t - 20;
-    car.style.transform = `translate(${pt.x + L._size.l - 78}px, ${lastY}px) rotate(${deg}deg)`;
+    car.style.transform = `translate(${pt.x + L._size.l - 46}px, ${lastY}px) rotate(${deg}deg)`;
     car.style.opacity = 1;  // only once it is on the line, never at the corner first
     if (d < len) driving = requestAnimationFrame(step); else finish();
   }
