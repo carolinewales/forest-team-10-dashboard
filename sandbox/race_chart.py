@@ -7,7 +7,7 @@ Sandbox only.
 """
 
 import base64
-import json
+
 from pathlib import Path
 
 import numpy as np
@@ -67,49 +67,20 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
 <script src="https://cdn.plot.ly/plotly-__PJS__.min.js"></script>
 <style>
   html, body { margin: 0; background: transparent; overflow: hidden; font-family: 'Titillium Web', sans-serif; }
-  #wrap { position: relative; padding-bottom: 40px; }
+  #wrap { position: relative; }
   #car { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; __COLOURS__
          transform-origin: 108px 29px;  /* pivot on the nose, which sits on the line */
          filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 2px 2px #000); will-change: transform; }
-  #car.glide { transition: transform .35s cubic-bezier(.2,.9,.2,1); }
-  #replay { position: absolute; right: 70px; bottom: 4px; background: #E10600; color: #fff; border: 0;
-            font: 700 12px 'Titillium Web', sans-serif; letter-spacing: .12em; padding: 6px 12px;
-            border-radius: 3px; cursor: pointer; }
-  #replay:hover { background: #ff2a1f; }
+  #car.exit { transition: transform 1.1s cubic-bezier(.55,0,1,.45), opacity 1.1s ease-in; }
 </style></head><body>
-<div id="wrap"><div id="chart"></div><div id="car">__CAR__</div>
-<button id="replay">&#9654;&nbsp; REPLAY</button></div>
+<div id="wrap"><div id="chart"></div><div id="car">__CAR__</div></div>
 <script>
-const SPEC = __SPEC__, T = __TRACE__, XS = __XS__, YS = __YS__, GLOW = '__GLOW__';
+const SPEC = __SPEC__, T = __TRACE__, GLOW = '__GLOW__';
 const gd = document.getElementById('chart'), car = document.getElementById('car');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let driving = null, at = XS.length - 1;
+let driving = null, lastY = 0;
 
-function px(x, y) {
-  const L = gd._fullLayout;
-  return [L.xaxis.l2p(x) + L._size.l, L.yaxis.l2p(y) + L._size.t];
-}
-function angleAt(i) {
-  const j = i < XS.length - 1 ? i + 1 : i, k = j === i ? i - 1 : i;
-  const [x1, y1] = px(XS[k], YS[k]), [x2, y2] = px(XS[j], YS[j]);
-  const a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
-  return Math.max(-20, Math.min(20, a));  // tilt with the line, but never flip on its nose
-}
-function place(x, y, deg) {
-  const [cx, cy] = px(x, y);
-  car.style.transform = `translate(${cx - 108}px, ${cy - 29}px) rotate(${deg}deg)`;  // nose on the point
-}
-function parkBeside(x, y, deg) {
-  // Pull up to the point with the nose on it, from the side away from Plotly's hover box,
-  // so the car and the box never overlap.
-  const [cx, cy] = px(x, y), g = gd.getBoundingClientRect();
-  const labels = [...gd.querySelectorAll('.hoverlayer .hovertext')].map(l => l.getBoundingClientRect());
-  const boxRight = labels.length && labels.every(b => b.left - g.left + b.width / 2 >= cx);
-  // Never mirrored: the lettering on the car must stay readable.
-  const left = !labels.length || boxRight ? cx - 114 : cx + 2;
-  car.style.transform = `translate(${left}px, ${cy - 29}px) rotate(${deg}deg)`;
-}
-// The traced line and its fill, as Plotly drew them (curved, so the car follows the real path).
+// The traced line and its fill, as Plotly drew them, so the car follows the real path.
 function part(cls) { const tr = gd.querySelectorAll('.scatterlayer .trace')[T]; return tr && tr.querySelector(cls); }
 function decorate() { const p = part('path.js-line'); if (p) p.style.filter = 'drop-shadow(0 0 5px ' + GLOW + ')'; }
 function hide(d) {  // draw the line up to length d, and the fill only up to the car
@@ -123,19 +94,21 @@ function hide(d) {  // draw the line up to length d, and the fill only up to the
   }
   return len;
 }
-function finish() {
-  if (driving) cancelAnimationFrame(driving);
+function finish() {  // line fully drawn; the car drives off the right edge and is gone
   driving = null;
   const p = part('path.js-line'), fp = part('path.js-fill');
   if (p) { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }
   if (fp) fp.style.clipPath = '';
-  at = XS.length - 1; car.classList.add('glide'); place(XS[at], YS[at], angleAt(at));
+  if (still || !car.isConnected) return car.remove();
+  car.classList.add('exit');
+  car.style.transform = `translate(${gd.clientWidth + 40}px, ${lastY}px) rotate(0deg)`;
+  car.style.opacity = 0;
+  setTimeout(() => car.remove(), 1200);
 }
 function drive() {
-  if (still) { car.style.opacity = 1; return finish(); }
   const p = part('path.js-line');
-  if (!p) { car.style.opacity = 1; return finish(); }
-  car.classList.remove('glide'); car.style.opacity = 1;
+  if (still || !p) return finish();
+  car.style.opacity = 1;
   const L = gd._fullLayout, len = hide(0);
   const ms = Math.min(6000, 2000 + len * 3.5), t0 = performance.now();
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -145,7 +118,8 @@ function drive() {
     const a = p.getPointAtLength(Math.max(0, d - 2)), b = p.getPointAtLength(Math.min(len, d + 2));
     const pt = p.getPointAtLength(d);
     const deg = Math.max(-20, Math.min(20, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI));
-    car.style.transform = `translate(${pt.x + L._size.l - 108}px, ${pt.y + L._size.t - 29}px) rotate(${deg}deg)`;
+    lastY = pt.y + L._size.t - 29;
+    car.style.transform = `translate(${pt.x + L._size.l - 108}px, ${lastY}px) rotate(${deg}deg)`;
     if (d < len) driving = requestAnimationFrame(step); else finish();
   }
   driving = requestAnimationFrame(step);
@@ -157,26 +131,15 @@ Plotly.newPlot(gd, SPEC.data, SPEC.layout, {displayModeBar: false, responsive: t
   box.insertBefore(car, layers[layers.length - 1]);
   decorate(); if (!still) hide(0);
   gd.on('plotly_afterplot', decorate);  // Plotly redraws the line on resize
-  gd.on('plotly_hover', e => {
-    const p = e.points.find(q => q.curveNumber === T) || e.points[0];
-    if (driving) finish();
-    car.classList.add('glide');
-    const i = p.curveNumber === T ? p.pointIndex : at;
-    at = i;
-    // Wait one frame so Plotly has drawn the box, then park clear of it.
-    requestAnimationFrame(() => parkBeside(p.x, p.y, p.curveNumber === T ? angleAt(i) : 0));
-  });
-  new IntersectionObserver((es, ob) => {
+  new IntersectionObserver((es, ob) => {  // drives once, the first time the chart scrolls into view
     if (es[0].isIntersecting) { ob.disconnect(); drive(); }
   }, {threshold: .45}).observe(gd);
-  document.getElementById('replay').onclick = () => { if (driving) cancelAnimationFrame(driving); drive(); };
-  addEventListener('resize', () => { if (!driving) place(XS[at], YS[at], angleAt(at)); });
 });
 </script></body></html>"""
 
 
 def race_chart(fig, xs, ys, trace: int, height: int, team: str) -> None:
-    """Render fig with `team`'s car (a key of TEAMS) on trace `trace`, whose points are xs, ys (in order)."""
+    """Render fig with `team`'s car (a key of TEAMS) driving once along trace `trace`; ys gives its average."""
     # Room for tick labels on the left and end-of-line labels (clear of the parked car) on the right.
     margin = {**fig.layout.margin.to_plotly_json(), "l": 64, "r": 130, "b": 56}
     fig.update_layout(height=height, hovermode="x", margin=margin)
@@ -195,8 +158,12 @@ def race_chart(fig, xs, ys, trace: int, height: int, team: str) -> None:
     # Axes that stand out: bright, larger labels on a solid axis line with ticks.
     axis = {"tickfont": {"color": "#F2F3F5", "size": 13}, "showline": True, "linecolor": "#7A818C",
             "linewidth": 1.5, "ticks": "outside", "tickcolor": "#7A818C", "ticklen": 6}
-    fig.update_xaxes(**axis)
-    fig.update_yaxes(**axis, gridcolor="rgba(255,255,255,0.10)", griddash="dot")
+    # Crosshairs: thin lines across the whole plot, following the cursor (the car is gone by then).
+    cross = {"showspikes": True, "spikemode": "across", "spikesnap": "cursor", "spikecolor": "#F2F3F5",
+             "spikethickness": 1, "spikedash": "solid"}
+    fig.update_xaxes(**axis, **cross)
+    fig.update_yaxes(**axis, **cross, gridcolor="rgba(255,255,255,0.10)", griddash="dot")
+    fig.update_layout(spikedistance=-1)
     # The traced line's average over the range, labelled in a team-colour tag (every car chart has one).
     avg = float(np.mean(ys))
     fig.add_hline(y=avg, line={"color": "#F2F3F5", "dash": "dash", "width": 1.6})
@@ -210,7 +177,5 @@ def race_chart(fig, xs, ys, trace: int, height: int, team: str) -> None:
             .replace("__CAR__", CAR_SVG.replace("<svg ", f'<svg aria-label="{team} car" ', 1)
                      .replace("__BADGE__", _badge(team, name)).replace("__NUM__", str(number)))
             .replace("__SPEC__", fig.to_json())
-            .replace("__TRACE__", str(trace))
-            .replace("__XS__", json.dumps([float(v) for v in xs]))
-            .replace("__YS__", json.dumps([float(v) for v in ys])))
-    components.html(html, height=height + 40)
+            .replace("__TRACE__", str(trace)))
+    components.html(html, height=height + 4)
