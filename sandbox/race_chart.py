@@ -29,7 +29,7 @@ LOGOS = Path(__file__).parent / "logos"
 MIME = {".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 CAR_SVG = """
-<svg viewBox="0 0 200 56" width="96" height="27" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 200 56" width="78" height="22" xmlns="http://www.w3.org/2000/svg">
   <path d="M8 40 L26 37 L28 50 L10 50 Z" fill="#3A3E47"/>
   <path d="M20 47 L186 47 L188 50 L20 50 Z" fill="#3A3E47"/>
   <path d="M48 46.5 L148 46.5" style="stroke:var(--accent)" stroke-width=".8"/>
@@ -90,7 +90,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
   html, body { margin: 0; background: transparent; overflow: hidden; font-family: 'Titillium Web', sans-serif; }
   #wrap { position: relative; }
   #car { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; __COLOURS__
-         transform-origin: 95px 25px;  /* pivot on the nose, which sits on the line */
+         transform-origin: 78px 20px;  /* pivot on the nose, which sits on the line */
          filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 2px 2px #000); will-change: transform; }
   .nsewdrag { cursor: crosshair !important; }  /* small cross pointer over the plot */
   #car.exit { transition: transform 1.1s cubic-bezier(.55,0,1,.45), opacity 1.1s ease-in; }
@@ -131,7 +131,6 @@ function finish() {  // line fully drawn; the car drives off the right edge and 
 function drive() {
   const p = part('path.js-line');
   if (still || !p) return finish();
-  car.style.opacity = 1;
   const L = gd._fullLayout, len = hide(0);
   const ms = Math.min(6000, 2000 + len * 3.5), t0 = performance.now();
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -141,8 +140,9 @@ function drive() {
     const a = p.getPointAtLength(Math.max(0, d - 2)), b = p.getPointAtLength(Math.min(len, d + 2));
     const pt = p.getPointAtLength(d);
     const deg = Math.max(-20, Math.min(20, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI));
-    lastY = pt.y + L._size.t - 25;
-    car.style.transform = `translate(${pt.x + L._size.l - 95}px, ${lastY}px) rotate(${deg}deg)`;
+    lastY = pt.y + L._size.t - 20;
+    car.style.transform = `translate(${pt.x + L._size.l - 78}px, ${lastY}px) rotate(${deg}deg)`;
+    car.style.opacity = 1;  // only once it is on the line, never at the corner first
     if (d < len) driving = requestAnimationFrame(step); else finish();
   }
   driving = requestAnimationFrame(step);
