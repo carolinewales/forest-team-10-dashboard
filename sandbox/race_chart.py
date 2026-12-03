@@ -29,25 +29,46 @@ LOGOS = Path(__file__).parent / "logos"
 MIME = {".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 CAR_SVG = """
-<svg viewBox="0 0 120 34" width="112" height="32" xmlns="http://www.w3.org/2000/svg">
-  <rect x="2" y="4" width="3" height="18" rx="1" fill="#111"/>
-  <rect x="0" y="2.5" width="16" height="4" rx="1" style="fill:var(--body)"/>
-  <rect x="1" y="7.5" width="13" height="2.2" rx="1" style="fill:var(--accent)"/>
-  <path d="M8 27 L112 27 L114 29.5 L8 29.5 Z" fill="#111"/>
-  <path d="M10 26 L14 16 L34 14 L46 13 L52 8 L60 7 L64 12 L80 15 L100 19 L116 23 L118 26.5 L10 27.5 Z" style="fill:var(--body)"/>
-  <path d="M30 22.5 L90 22.5 L106 24.5 L30 25.5 Z" style="fill:var(--accent)" opacity=".9"/>
-  <path d="M44 13 L50 6 L56 6 L54 13 Z" fill="#0E0F13" opacity=".5"/>
-  <circle cx="62" cy="9.5" r="3.4" style="fill:var(--accent)"/>
-  <path d="M57 12 Q62 3.5 73 9.5" stroke="#111" stroke-width="2.2" fill="none"/>
+<svg viewBox="0 0 200 56" width="96" height="27" xmlns="http://www.w3.org/2000/svg">
+  <path d="M8 40 L26 37 L28 50 L10 50 Z" fill="#3A3E47"/>
+  <path d="M20 47 L186 47 L188 50 L20 50 Z" fill="#3A3E47"/>
+  <path d="M48 46.5 L148 46.5" style="stroke:var(--accent)" stroke-width=".8"/>
+  <path d="M26 16.5 Q30 22 36 26" stroke="#3A3E47" stroke-width="2" fill="none"/>
+  <path d="M5 5 L13 5 L13 39 L8 39 Z" fill="#3A3E47"/>
+  <rect x="3" y="7" width="30" height="5" rx="1.5" style="fill:var(--body)"/>
+  <rect x="5" y="13.5" width="27" height="3" rx="1.2" style="fill:var(--accent)"/>
+  <rect x="11" y="31" width="16" height="2" rx="1" fill="#3A3E47"/>
+  <path d="M50 32 L38 37 M50 38 L38 42" stroke="#3A3E47" stroke-width="1.3"/>
+  <path d="M22 40 L26 31 Q36 25 66 21 L82 11 Q88 8 94 9 L99 16 L106 20 Q122 21 134 25 L172 33 Q186 36 193 40
+           L192 43.5 L148 44 L130 42.5 L68 43.5 L48 44 Z" style="fill:var(--body)"/>
+  <path d="M30 29 L82 13 L84 16 L34 31 Z" fill="#000" opacity=".18"/>
+  <path d="M46 31 l6 -2 M50 32 l6 -2 M54 33 l6 -2" stroke="#000" stroke-opacity=".35" stroke-width=".8"/>
+  <path d="M58 30 Q96 24.5 138 28 L138 30.2 Q96 27 58 32.3 Z" style="fill:var(--accent)"/>
+  <path d="M70 39 Q100 36 130 38.5 L130 42.5 L70 43.5 Z" fill="#000" opacity=".35"/>
+  <path d="M85 10.5 L93 10 L92.5 14.5 L86 15 Z" fill="#0B0B0B"/>
+  <rect x="87" y="6.5" width="5" height="2" rx=".6" style="fill:var(--accent)"/>
+  <circle cx="108" cy="16.5" r="4.4" style="fill:var(--accent)"/>
+  <path d="M109 15 h4 v2.2 h-4.4 z" fill="#0B0B0B"/>
+  <path d="M96 18 Q104 7.5 124 19.5" stroke="#3A3E47" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M104.5 11.5 L107 19" stroke="#3A3E47" stroke-width="2"/>
+  <path d="M122 20 l5 -2.5 h3 v2.5 h-3 z" fill="#3A3E47"/>
   __BADGE__
-  <text x="105" y="24.2" font-family="Titillium Web, sans-serif" font-weight="900" font-style="italic"
-        font-size="6" text-anchor="middle" style="fill:var(--ink)">__NUM__</text>
-  <rect x="104" y="27" width="16" height="3" rx="1" style="fill:var(--accent)"/>
-  <rect x="117" y="22.5" width="2.5" height="7.5" rx="1" fill="#111"/>
-  <circle cx="22" cy="26" r="7.5" fill="#0B0B0B"/><circle cx="22" cy="26" r="5.6" fill="none" stroke="#E10600" stroke-width=".9"/>
-  <circle cx="22" cy="26" r="2.6" fill="#8A919C"/>
-  <circle cx="96" cy="26.5" r="7" fill="#0B0B0B"/><circle cx="96" cy="26.5" r="5.2" fill="none" stroke="#E10600" stroke-width=".9"/>
-  <circle cx="96" cy="26.5" r="2.4" fill="#8A919C"/>
+  <path d="M140 31 L160 38 M140 37 L160 43 M146 34 L161 40" stroke="#3A3E47" stroke-width="1.3"/>
+  <text x="179" y="39.6" font-family="Titillium Web, sans-serif" font-weight="900" font-style="italic"
+        font-size="7" text-anchor="middle" style="fill:var(--ink)">__NUM__</text>
+  <path d="M146 48 L196 47.5 L196 50.5 L146 51 Z" fill="#3A3E47"/>
+  <path d="M152 44.5 L195 43 L195 45.5 L152 46.8 Z" style="fill:var(--accent)"/>
+  <path d="M193 37 L199 37 L199 51 L192 51 Z" style="fill:var(--body)"/>
+  <circle cx="36" cy="41" r="12.5" fill="#101114"/>
+  <circle cx="36" cy="41" r="9.6" fill="none" stroke="#E10600" stroke-width="1.3"/>
+  <circle cx="36" cy="41" r="6.8" fill="#2A2D33"/>
+  <path d="M36 34.5 V47.5 M29.5 41 H42.5 M31.4 36.4 L40.6 45.6 M40.6 36.4 L31.4 45.6" stroke="#55595F" stroke-width=".9"/>
+  <circle cx="36" cy="41" r="2" fill="#8A919C"/>
+  <circle cx="162" cy="42" r="11.5" fill="#101114"/>
+  <circle cx="162" cy="42" r="8.8" fill="none" stroke="#E10600" stroke-width="1.2"/>
+  <circle cx="162" cy="42" r="6.2" fill="#2A2D33"/>
+  <path d="M162 36 V48 M156 42 H168 M157.8 37.8 L166.2 46.2 M166.2 37.8 L157.8 46.2" stroke="#55595F" stroke-width=".9"/>
+  <circle cx="162" cy="42" r="1.8" fill="#8A919C"/>
 </svg>"""
 
 
@@ -56,10 +77,10 @@ def _badge(team: str, name: str) -> str:
     logo = next((f for f in LOGOS.glob(team.lower().replace(" ", "_") + ".*") if f.suffix.lower() in MIME), None)
     if logo:
         data = base64.b64encode(logo.read_bytes()).decode()
-        return (f'<image href="data:{MIME[logo.suffix.lower()]};base64,{data}" x="36" y="14" width="50" height="8.5" '
+        return (f'<image href="data:{MIME[logo.suffix.lower()]};base64,{data}" x="72" y="29" width="56" height="9" '
                 'preserveAspectRatio="xMidYMid meet"/>')
-    return ('<text x="61" y="21" font-family="Titillium Web, sans-serif" font-weight="900" font-style="italic" '
-            f'font-size="8" textLength="48" lengthAdjust="spacingAndGlyphs" text-anchor="middle" '
+    return ('<text x="100" y="37.5" font-family="Titillium Web, sans-serif" font-weight="900" font-style="italic" '
+            f'font-size="9.5" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle" '
             f'style="fill:var(--ink)">{name}</text>')
 
 TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
@@ -69,7 +90,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
   html, body { margin: 0; background: transparent; overflow: hidden; font-family: 'Titillium Web', sans-serif; }
   #wrap { position: relative; }
   #car { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; __COLOURS__
-         transform-origin: 108px 29px;  /* pivot on the nose, which sits on the line */
+         transform-origin: 95px 25px;  /* pivot on the nose, which sits on the line */
          filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 2px 2px #000); will-change: transform; }
   .nsewdrag { cursor: crosshair !important; }  /* small cross pointer over the plot */
   #car.exit { transition: transform 1.1s cubic-bezier(.55,0,1,.45), opacity 1.1s ease-in; }
@@ -102,6 +123,7 @@ function finish() {  // line fully drawn; the car drives off the right edge and 
   if (fp) fp.style.clipPath = '';
   if (still || !car.isConnected) return car.remove();
   car.classList.add('exit');
+  void car.offsetWidth;  // let the browser apply the exit transition before the car moves, or it just vanishes
   car.style.transform = `translate(${gd.clientWidth + 40}px, ${lastY}px) rotate(0deg)`;
   car.style.opacity = 0;
   setTimeout(() => car.remove(), 1200);
@@ -119,8 +141,8 @@ function drive() {
     const a = p.getPointAtLength(Math.max(0, d - 2)), b = p.getPointAtLength(Math.min(len, d + 2));
     const pt = p.getPointAtLength(d);
     const deg = Math.max(-20, Math.min(20, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI));
-    lastY = pt.y + L._size.t - 29;
-    car.style.transform = `translate(${pt.x + L._size.l - 108}px, ${lastY}px) rotate(${deg}deg)`;
+    lastY = pt.y + L._size.t - 25;
+    car.style.transform = `translate(${pt.x + L._size.l - 95}px, ${lastY}px) rotate(${deg}deg)`;
     if (d < len) driving = requestAnimationFrame(step); else finish();
   }
   driving = requestAnimationFrame(step);
