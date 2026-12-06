@@ -128,6 +128,10 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    if len(data) == 1:  # one point has no line to draw: add a dot (kept a line chart, not a scatter)
+        fig.update_traces(mode="lines+markers", marker={"color": ACCENT, "size": 10})
+    if pd.api.types.is_integer_dtype(data[date]):  # seasons: whole years only, never "2,024.5"
+        fig.update_xaxes(tickformat="d", dtick=1 if len(data) == 1 else None)
     return _house(fig, height=320)
 
 
