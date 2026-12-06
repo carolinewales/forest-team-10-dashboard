@@ -13,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 from dashboard.metrics import grid_finish_probabilities
 from tests.conftest import SECRETS, scalar
 
-APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
+APP = Path(__file__).resolve().parent.parent / "team_app.py"  # the team screens; streamlit_app.py opens the F1 design
 
 
 def open_app():

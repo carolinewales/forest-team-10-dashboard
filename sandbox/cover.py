@@ -90,8 +90,8 @@ qual = card("left", "Saturday", "Qualifying package", "“Saturday is everything
 race = card("right", "Sunday", "Race-day package", "“Reliability and the pit crew decide it.”", race_rows)
 st.markdown(f'<div class="h2h">{qual}<div class="vs"><b>VS</b></div>{race}</div>', unsafe_allow_html=True)
 c1, c2 = st.columns(2)
-c1.page_link("q1_saturday.py", label="Open the Qualifying package evidence →", icon=":material/timer:")
-c2.page_link("race_day.py", label="Open the Race-day package evidence →", icon=":material/build:")
+c1.page_link(str(Path(__file__).with_name("q1_saturday.py")), label="Open the Qualifying package evidence →", icon=":material/timer:")
+c2.page_link(str(Path(__file__).with_name("race_day.py")), label="Open the Race-day package evidence →", icon=":material/build:")
 
 # Verdict: a count of the tags above, so it follows the numbers. The decision stays Anne's.
 q_up = sum(up for *_, up in qual_rows)
@@ -123,7 +123,7 @@ st.markdown(f"""
       <div class="del" style="color:{f1.MUTED}">longest {runs.length.max()}</div></div>
   </div>
 </div>""", unsafe_allow_html=True)
-st.page_link("market.py", label="Open the Market evidence →", icon=":material/emoji_events:")
+st.page_link(str(Path(__file__).with_name("market.py")), label="Open the Market evidence →", icon=":material/emoji_events:")
 
 # Anne's constraint: points must tie out to the official standings.
 top4 = " · ".join(f"{r.team} {r.points:,.0f}" for r in table.head(4).itertuples())
