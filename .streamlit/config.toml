@@ -1,5 +1,5 @@
-# q1-sandbox only (not for merging): the dark F1 theme from sandbox/README.md's run
-# command, so the hosted preview looks the same as a local run. main keeps the team's light theme.
+# The dashboard's theme: the dark F1 look from the sandbox. dashboard/charts.py still
+# draws light charts (ACCENT #1F5FA8, white backgrounds); change the two together.
 [theme]
 base = "dark"
 primaryColor = "#E10600"
