@@ -61,6 +61,16 @@ def load_chasing_pack(season):
     return metrics.chasing_pack(db.get_engine(), season)
 
 
+@st.cache_data(ttl=600)
+def load_top3_runs(first, last):
+    return metrics.top3_runs(db.get_engine(), first, last)
+
+
+@st.cache_data(ttl=600)
+def load_top3_run_summary(first, last):
+    return metrics.top3_run_summary(db.get_engine(), first, last)
+
+
 def season_tile(label, df, col, kind="percent"):
     """Latest season in range against the range average; one season alone has no comparison."""
     latest, avg = df[col].iloc[-1], df[col].mean()
@@ -211,12 +221,29 @@ def number_repeats(teams):
     return teams.where(entry == 1, teams + " (entry " + entry.astype(str) + ")")
 
 
+def runs_takeaway(runs):
+    """4c's headline: the longest top-3 run, and the longest one still going if that is another run."""
+    length = runs["length"].max()
+    longest = runs[runs["length"] == length]
+    ongoing = runs[runs["ongoing"]].sort_values("length", ascending=False)
+    if len(longest) > 1:
+        teams = longest["team"].tolist()
+        text = f"{', '.join(teams[:-1])} and {teams[-1]} tie for the longest run, at {length} seasons each"
+    else:
+        text = f"{longest['team'].iloc[0]}'s {length}-season run is the longest"
+        if longest["ongoing"].iloc[0]:
+            return f"{text} and is still going"
+    return text if ongoing.empty else f"{text}; {ongoing['team'].iloc[0]}'s is still going"
+
+
 def market():
     lo, hi = st.sidebar.slider("Seasons", 1958, 2025, (2000, 2025), key="market_seasons")
     season = st.sidebar.selectbox("Chasing-pack season", range(2025, 1957, -1), key="chasing_pack_season",
                                   help="Changes the chasing pack only; the Seasons slider does not affect it.")
     share = load_top3_share(lo, hi)
     pack = load_chasing_pack(season)
+    runs = load_top3_runs(lo, hi)
+    run_summary = load_top3_run_summary(lo, hi).iloc[0]
 
     points_text = charts.fmt(share["top3_points_share"].iloc[-1], "percent")
     win_share = share["top3_win_share"].iloc[-1]
@@ -238,6 +265,8 @@ def market():
     charts.kpi_row([
         season_tile("Top-3 share of points", share, "top3_points_share") | {"neutral": True},
         season_tile("Top-3 share of wins", share, "top3_win_share") | {"neutral": True},
+        {"label": "Median top-3 run", "value": run_summary["median_length"], "kind": "seasons"},
+        {"label": "Longest top-3 run", "value": run_summary["longest"], "kind": "seasons"},
     ])
 
     # 4a: both lines share one scale, so they can be compared by eye.
@@ -268,6 +297,19 @@ def market():
     st.dataframe(table[["Team", "Position", "Points", "Gap to 3rd"]], hide_index=True)
     if team_count < len(pack) or pack["also_top3"].any():
         st.caption("In this season a team can be listed more than once, by engine maker, and can also be in the top 3.")
+
+    # 4c (4d is answered by the two run tiles)
+    charts.headline(runs_takeaway(runs),
+                    "Unbroken runs of consecutive seasons in the top 3 of the official constructors' championship. "
+                    f"Every run that overlaps {lo}–{hi} is listed at its full length, including seasons outside "
+                    "that range. Ongoing: the run reaches 2025.")
+    table = runs.sort_values(["length", "first_season"], ascending=[False, True]).rename(columns={
+        "team": "Team", "first_season": "First season", "last_season": "Last season", "length": "Length"})
+    # Seasons as text, so "2025 (ongoing)" fits and both columns line up.
+    table = table.astype({"First season": str, "Last season": str})
+    table.loc[table["ongoing"], "Last season"] += " (ongoing)"
+    st.dataframe(table[["Team", "First season", "Last season", "Length"]], hide_index=True,
+                 column_config={"Length": st.column_config.NumberColumn(help="Seasons in a row")})
 
 
 st.navigation([
