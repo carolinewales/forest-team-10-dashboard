@@ -65,6 +65,25 @@ def test_trend_line_labels_the_latest_value():
     assert fig.layout.annotations[0].text == "120"
 
 
+def test_trend_line_single_season_shows_a_dot():
+    """Issue #45: one season has no line to draw, so it shows as a dot; several seasons stay a line."""
+    one = charts.trend_line(pd.DataFrame({"year": [2025], "rate": [0.667]}), "year", "rate", kind="percent")
+    assert "markers" in one.data[0].mode
+    assert one.layout.annotations[0].text == "66.7%"  # the value is still labelled
+    many = charts.trend_line(pd.DataFrame({"year": [2024, 2025], "rate": [0.5, 0.667]}), "year", "rate", kind="percent")
+    assert many.data[0].mode == "lines"
+
+
+def test_trend_line_season_axis_whole_years():
+    """Issue #45: the season axis never shows labels such as 2,024.5."""
+    one = charts.trend_line(pd.DataFrame({"year": [2025], "rate": [0.667]}), "year", "rate", kind="percent")
+    assert one.layout.xaxis.tickformat == "d"
+    assert one.layout.xaxis.dtick == 1  # only whole-year ticks around a single season
+    many = charts.trend_line(pd.DataFrame({"year": list(range(2000, 2026)), "rate": [0.5] * 26}), "year", "rate",
+                             kind="percent")
+    assert many.layout.xaxis.tickformat == "d"
+
+
 def test_kpi_row_shows_each_tile_with_its_comparison():
     def page():
         from dashboard import charts
