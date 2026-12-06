@@ -1,10 +1,9 @@
-# The dashboard's theme. primaryColor matches ACCENT in dashboard/charts.py;
-# change the two together, and the rule in design.md with them. The look
-# is the team's to change in Make it yours.
+# The dashboard's theme: the dark F1 look from the sandbox. dashboard/charts.py still
+# draws light charts (ACCENT #1F5FA8, white backgrounds); change the two together.
 [theme]
-base = "light"
-primaryColor = "#1F5FA8"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F8"
-textColor = "#1F2933"
+base = "dark"
+primaryColor = "#E10600"
+backgroundColor = "#0E0F13"
+secondaryBackgroundColor = "#16181E"
+textColor = "#F2F3F5"
 font = "sans serif"
