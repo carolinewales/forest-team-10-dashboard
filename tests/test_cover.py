@@ -3,25 +3,11 @@
 from pathlib import Path
 
 import pytest
-import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("fresh_app_state")
 BRIEF = (ROOT / "briefs" / "stakeholder-email.md").read_text(encoding="utf-8")
-
-
-@pytest.fixture(autouse=True)
-def fresh_app_state():
-    # Streamlit keeps the secrets file it read first, the connection and the answers between
-    # runs; start and end clean so this test and the no-password test never see each other's.
-    def reset():
-        st.secrets._reset()
-        st.cache_resource.clear()
-        st.cache_data.clear()
-
-    reset()
-    yield
-    reset()
 
 
 def test_cover_shows_database_name_and_a_link_to_annes_brief():

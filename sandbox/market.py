@@ -11,7 +11,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).par
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from dashboard import charts  # noqa: E402
+from dashboard import charts, metrics  # noqa: E402
 from dashboard.db import get_engine  # noqa: E402
 import f1_style as f1  # noqa: E402
 from f1_style import INK, MUTED, NEUTRAL, RED, pct  # noqa: E402
@@ -24,6 +24,11 @@ f1.setup()
 @st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def standings(_e):
     return q.load_standings(_e)
+
+
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
+def tie_out(_e):
+    return metrics.points_tie_out(_e, 1958, 2025)
 
 
 @st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
@@ -51,6 +56,26 @@ s1 = share.iloc[-1]
 yr = int(s1.year)
 period = f"{first}–{last}" if first != last else str(last)
 pack = q.chasing_pack(st_all, season)
+ties = tie_out(engine)
+
+
+def season_tie_chip(year):
+    """Anne's rule, for one season: do every team's race-by-race points add up to its official total?"""
+    t = ties[ties.year == year]
+    off = t[t.difference != 0]
+    if off.empty:
+        f1.tie(f"TIES OUT · {year} · {len(t)} of {len(t)} teams",
+               "race-by-race points equal the official constructors' standings")
+        return
+    why = []
+    for r in off.head(3).itertuples():
+        reason = metrics.TIE_OUT_REASONS.get(
+            (year, r.constructor_id), f"{r.difference:+,.0f} race by race, an older scoring rule or official adjustment")
+        why.append(reason if reason.startswith(str(year)) else f"{r.team}: {reason}")  # the 2007 note names its team
+    if len(off) > 3:
+        why.append(f"+{len(off) - 3} more")
+    f1.tie(f"OFFICIAL · {year} · {len(t) - len(off)} of {len(t)} teams tie race by race",
+           " · ".join(why) + ". Points shown are the official figures.", warn=True)
 lead = pack.iloc[0] if not pack.empty else None
 
 lede = (f"The top 3 took <b>{pct(s1.points_share)}</b> of points and <b>{pct(s1.wins_share)}</b> of wins "
@@ -88,10 +113,17 @@ for col, color, name in [("points_share", RED, "Points"), ("wins_share", MUTED, 
 fig.update_xaxes(showgrid=False, range=[first - 0.5, last + 0.5])
 fig.update_yaxes(tickformat=".0%", range=[0, 1.08])
 race_chart(f1.mark_eras(f1.skin(fig, 360), first, last), share.year, share.points_share, trace=0, height=360, team="Red Bull")
+clean = ties[ties.year.between(first, last)].groupby("year").difference.apply(lambda d: (d == 0).all())
+odd = clean[~clean].index.tolist()
+odd_txt = ", ".join(map(str, odd[:8])) + (f" and {len(odd) - 8} more" if len(odd) > 8 else "")
+f1.tie(f"{clean.sum()} of {len(clean)} seasons add up race by race",
+       (f"{odd_txt} include official adjustments; every share uses the official figures" if odd
+        else "every team's points equal the official standings"), warn=bool(odd))
 
 # ---- Sector 2 · 4b: the chasing pack, as a timing tower -----------------------
 if lead is None:
     f1.section("Sector 2 · 4b  Chasing pack", f"No chasing pack in {season}", "")
+    season_tie_chip(season)
 else:
     all_s = st_all[st_all.year == season].dropna(subset=["position"]).sort_values("position")
     third = all_s.loc[all_s.position == 3, "points"].iloc[0]
@@ -100,6 +132,7 @@ else:
                f"{lead.team} led the chasing pack, {lead.gap:,.0f} points behind 3rd",
                f"Official constructors' standings, {season}. The top 3 are dimmed for reference; bars show points "
                f"against the champion's; the gap column is points behind 3rd ({third:,.0f}). Change the season in the sidebar.")
+    season_tie_chip(season)
     f1.tower([
         {"label": f"Teams in the pack · {season}", "value": f"{len(pack)}"},
         {"label": "Pack's share of points", "value": pct(pack_pts / total if total else 0)},

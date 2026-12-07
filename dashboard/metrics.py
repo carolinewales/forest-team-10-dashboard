@@ -401,3 +401,55 @@ def top3_run_summary(engine: sqlalchemy.Engine, first: int, last: int) -> pd.Dat
         """,
         {"first": first, "last": last, "history_end": HISTORY_LAST_SEASON},
     )
+
+
+NOTE_2007 = ("2007: McLaren won 8 of 17 races but was excluded from the championship, "
+             "so its wins are not in the top-3 share.")
+
+# Hand-written: why a season's official points differ from the race-by-race sum, for every team
+# that differs since 2000. The database records the gap, not the reason. Tests pin each gap's size.
+TIE_OUT_REASONS = {
+    (2000, "mclaren"): "points deducted (10)",
+    (2007, "mclaren"): NOTE_2007,
+    (2018, "force-india"): ("changed owners mid-season, so the official table splits it in two: 52 points for "
+                            "Racing Point Force India and 0 for the excluded original team, whose 59 race points "
+                            "before the change do not count"),
+    (2020, "racing-point"): "points deducted (15)",
+}
+
+
+def points_tie_out(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Each team's official season points against its race-by-race points, one row per team per season.
+
+    Race-by-race points are race_result plus sprint_race_result points. A team with several
+    standings rows in a season (one per engine supplier before 1986, or the two 2018 Force India
+    entries) is added up as one team. difference = race_points - official; 0 means it ties out.
+    Columns: year, constructor_id, team, official, race_points, difference.
+    """
+    return read_sql(
+        engine,
+        """
+        WITH official AS (
+            SELECT year, constructor_id, SUM(points) AS official
+            FROM season_constructor_standing
+            WHERE year BETWEEN :a AND :b
+            GROUP BY year, constructor_id
+        ), races AS (
+            SELECT r.year, x.constructor_id, SUM(x.points) AS race_points
+            FROM (SELECT race_id, constructor_id, points FROM race_result
+                  UNION ALL
+                  SELECT race_id, constructor_id, points FROM sprint_race_result) x
+            JOIN race r ON r.id = x.race_id
+            WHERE r.year BETWEEN :a AND :b
+            GROUP BY r.year, x.constructor_id
+        )
+        SELECT o.year, o.constructor_id, c.name AS team, o.official,
+               COALESCE(p.race_points, 0) AS race_points,
+               COALESCE(p.race_points, 0) - o.official AS difference
+        FROM official o
+        LEFT JOIN races p ON p.year = o.year AND p.constructor_id = o.constructor_id
+        JOIN constructor c ON c.id = o.constructor_id
+        ORDER BY o.year, o.official DESC
+        """,
+        {"a": first, "b": last},
+    )

@@ -11,6 +11,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).par
 
 import streamlit as st  # noqa: E402
 
+from dashboard import metrics as m  # noqa: E402
 from dashboard.db import get_engine  # noqa: E402
 import f1_style as f1  # noqa: E402
 from f1_style import pct  # noqa: E402
@@ -35,6 +36,7 @@ def evidence(_e):
         "share": q.top3_share(_e, LAST, LAST).iloc[0],
         "standings": standings[standings.year == LAST].dropna(subset=["position"]).sort_values("position"),
         "runs": q.runs_overlapping(q.top3_runs(standings), FIRST, LAST),
+        "tie": m.points_tie_out(_e, LAST, LAST),
     }
 
 
@@ -132,8 +134,11 @@ st.page_link(str(Path(__file__).with_name("market.py")), label="Open the Market 
 
 # Anne's constraint: points must tie out to the official standings.
 top4 = " · ".join(f"{r.team} {r.points:,.0f}" for r in table.head(4).itertuples())
-st.markdown(f'<div class="tie">✓ Points tie out to the official constructors\' standings '
-            f'<span>{LAST}: {top4}</span></div>', unsafe_allow_html=True)
+tie = ev["tie"]
+n_ok = int((tie.difference == 0).sum())
+f1.tie("Points tie out to the official constructors' standings" if n_ok == len(tie)
+       else "Points shown are the official constructors' standings",
+       f"{LAST}: {n_ok} of {len(tie)} teams add up race by race · {top4}", warn=n_ok < len(tie))
 
 st.markdown('<div class="checker" style="margin-top:36px"></div>', unsafe_allow_html=True)
 st.caption(f"Background video: 2021 Russian Grand Prix, cars leaving the grid. "

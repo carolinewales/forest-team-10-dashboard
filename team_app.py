@@ -275,8 +275,7 @@ def market():
                     f"Share of all points (left) and of all race wins (right) that went to the top 3 teams in the "
                     f"official constructors' championship, by season, {lo}–{hi}.")
     if lo <= 2007 <= hi:
-        st.caption("2007: McLaren won 8 of 17 races but was excluded from the championship, "
-                   "so its wins are not in the top-3 share.")
+        st.caption(metrics.NOTE_2007)
     shares = share[["top3_points_share", "top3_win_share"]]
     scale = [shares.min().min() - 0.05, shares.max().max() + 0.05]
     for column, col, label in zip(st.columns(2), shares, ["Top-3 share of points", "Top-3 share of wins"]):
