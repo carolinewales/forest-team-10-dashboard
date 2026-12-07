@@ -53,6 +53,12 @@ st.markdown(f'<div class="countdown"><b>{max(days, 0)}</b><span>days to the prod
             if days >= 0 else '<div class="countdown"><span>Product review: 14 Dec</span></div>',
             unsafe_allow_html=True)
 
+# The database's name and Anne's brief, word for word, read from the file so they never drift.
+# Closed by default so the cover keeps its look.
+BRIEF = (Path(__file__).resolve().parents[1] / "briefs" / "stakeholder-email.md").read_text(encoding="utf-8")
+with st.expander("Read Anne's brief · data from the `gridline` database", expanded=False):
+    st.markdown(BRIEF)
+
 
 def card(side, day, name, camp, rows):
     body = "".join(
