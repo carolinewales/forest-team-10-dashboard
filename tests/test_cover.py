@@ -27,3 +27,16 @@ def test_annes_brief_page_shows_the_brief_word_for_word():
     app.switch_page(str(ROOT / "sandbox" / "brief.py")).run()
     assert not app.exception
     assert [m.value for m in app.markdown if m.value == BRIEF] == [BRIEF]  # word for word, once
+
+
+def test_cover_median_run_uses_the_seasons_format_that_keeps_the_half(engine):
+    from dashboard import charts, metrics
+
+    runs = metrics.top3_runs(engine, 2000, 2025)  # the cover's seasons
+    want = "<small>".join(charts.fmt(runs["length"].median(), "seasons").split(" ")) + "</small>"
+    assert charts.fmt(2.5, "seasons") == "2.5 seasons"  # the format keeps a half
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    assert not app.exception
+    tiles = [m.value for m in app.markdown if "Typical top-3 stay" in m.value]
+    assert len(tiles) == 1 and f'<div class="val">{want}</div>' in tiles[0]
+    assert want == "4<small>seasons</small>"

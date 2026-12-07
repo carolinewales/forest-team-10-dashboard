@@ -11,7 +11,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).par
 
 import streamlit as st  # noqa: E402
 
-from dashboard import metrics as m  # noqa: E402
+from dashboard import charts, metrics as m  # noqa: E402
 from dashboard.db import get_engine  # noqa: E402
 import f1_style as f1  # noqa: E402
 from f1_style import pct  # noqa: E402
@@ -119,6 +119,8 @@ f1.section("Who buys it", f"The top 3 took {pct(share.points_share)} of points a
 chips = "".join(f'<span class="chip top">P{int(r.position)} {r.team}</span>' for r in table.head(3).itertuples())
 chips += "".join(f'<span class="chip pack">P{int(r.position)} {r.team}</span>' for r in pack.itertuples())
 pack_share = pack.points.sum() / table.points.sum()
+# Same format as the Market page: a median can end in .5, so keep the half.
+median_run = "<small>".join(charts.fmt(runs.length.median(), "seasons").split(" ")) + "</small>"
 st.markdown(f"""
 <div class="buyers">
   <div><div class="chips">{chips}</div></div>
@@ -126,7 +128,7 @@ st.markdown(f"""
     <div class="tile"><div class="lab">Chasing pack · {LAST}</div><div class="val">{len(pack)}<small>teams</small></div>
       <div class="del" style="color:{f1.MUTED}">{pct(pack_share)} of points</div></div>
     <div class="tile" style="--d:.5s"><div class="lab">Typical top-3 stay</div>
-      <div class="val">{runs.length.median():.0f}<small>seasons</small></div>
+      <div class="val">{median_run}</div>
       <div class="del" style="color:{f1.MUTED}">longest {runs.length.max()}</div></div>
   </div>
 </div>""", unsafe_allow_html=True)
