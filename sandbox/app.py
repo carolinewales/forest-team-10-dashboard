@@ -18,6 +18,7 @@ st.set_page_config(page_title="Gridline · Product review", layout="wide")
 here = Path(__file__).parent
 st.navigation([
     st.Page(here / "cover.py", title="The call", icon=":material/sports_score:", default=True),
+    st.Page(here / "brief.py", title="Anne's brief", icon=":material/mail:"),
     st.Page(here / "q1_saturday.py", title="Qualifying package", icon=":material/timer:"),
     st.Page(here / "race_day.py", title="Race-day package", icon=":material/build:"),
     st.Page(here / "market.py", title="Market", icon=":material/emoji_events:"),

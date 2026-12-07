@@ -1,4 +1,4 @@
-"""The cover shows the database's name and Anne's brief word for word, in a box closed by default."""
+"""The cover shows the database's name and links to Anne's brief, which has its own page, word for word."""
 
 from pathlib import Path
 
@@ -24,14 +24,20 @@ def fresh_app_state():
     reset()
 
 
-def test_cover_shows_database_name_and_brief_word_for_word_closed_by_default():
+def test_cover_shows_database_name_and_a_link_to_annes_brief():
     # The full app opens on the cover (its page links need the app's navigation).
     app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
     assert not app.exception
 
-    boxes = [e for e in app.expander if "brief" in e.label.lower()]
-    assert len(boxes) == 1
-    box = boxes[0]
-    assert "gridline" in box.label  # the database's name, visible while the box is closed
-    assert box.proto.expanded is False  # closed by default, so the cover keeps its look
-    assert [m.value for m in box.markdown] == [BRIEF]  # the brief, word for word
+    assert any("gridline" in c.value for c in app.caption)  # the database's name
+    links = [link for link in app.get("page_link") if link.proto.label == "Anne's brief →"]
+    assert len(links) == 1 and links[0].proto.page.endswith("brief")
+    assert not app.expander  # the brief itself is no longer on the cover
+    assert all(m.value != BRIEF for m in app.markdown)
+
+
+def test_annes_brief_page_shows_the_brief_word_for_word():
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    app.switch_page(str(ROOT / "sandbox" / "brief.py")).run()
+    assert not app.exception
+    assert [m.value for m in app.markdown if m.value == BRIEF] == [BRIEF]  # word for word, once
