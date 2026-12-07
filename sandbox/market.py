@@ -180,7 +180,8 @@ else:
         hovertemplate="<b>%{customdata[0]}</b><br>%{customdata[1]}–%{customdata[2]} · "
                       "%{customdata[3]} seasons<extra></extra>"))
     tl.update_yaxes(autorange="reversed", showgrid=False, title=None)
-    tl.update_xaxes(range=[min(first, order["first"].min()) - 1, last + 1], title=None, dtick=5)
+    # Right edge past the latest run's end (a run can outlast the chosen seasons), with room for its label.
+    tl.update_xaxes(range=[min(first, order["first"].min()) - 1, max(last, order["last"].max()) + 2], title=None, dtick=5)
     charts.show(f1.skin(tl, 26 * len(order) + 60))
     f1.legend([(RED, "Longest run"), (INK, "Still going ▶"), (NEUTRAL, "Ended")])
     with st.expander("Exact figures: top-3 runs"):

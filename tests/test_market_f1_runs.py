@@ -3,9 +3,11 @@
 Same answers as the team app (tests/test_market_screen.py), from the same helpers.
 """
 
+import base64
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -56,3 +58,25 @@ def test_single_longest_run_still_reads_as_before(engine):
     assert "Ferrari's 15-season run is the longest" in page
     assert "4<small>seasons</small>" in page and "Median run 4 seasons" in page
     assert runs_chart_colors(app).count(RED) == 1
+
+
+def values(v):
+    """A plotly array: a plain list, or packed as {"dtype", "bdata"}."""
+    if isinstance(v, dict):
+        return np.frombuffer(base64.b64decode(v["bdata"]), dtype=v["dtype"]).tolist()
+    return list(v)
+
+
+@pytest.mark.parametrize("seasons", [(1980, 1981), (2000, 2025)])
+def test_every_run_bar_and_its_length_label_fit_inside_the_chart(engine, seasons):
+    app = market(seasons)
+    for chart in app.get("plotly_chart"):
+        spec = json.loads(chart.proto.spec)
+        bars = [t for t in spec["data"] if t.get("type") == "bar" and "base" in t]
+        if not bars:
+            continue
+        ends = [b + x for b, x in zip(values(bars[0]["base"]), values(bars[0]["x"]))]
+        right = spec["layout"]["xaxis"]["range"][1]
+        assert right - max(ends) >= 1.5  # room for the outside label ("15", or "10 ▶")
+        return
+    raise AssertionError("no Dynasties chart")
