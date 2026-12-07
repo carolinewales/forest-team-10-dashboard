@@ -91,7 +91,7 @@ f1.tower([
      "delta": s1.points_share - share.points_share.mean(), "versus": "vs avg", "good": "down"},
     {"label": f"Top-3 share of wins · {yr}", "value": pct(s1.wins_share),
      "delta": s1.wins_share - share.wins_share.mean(), "versus": "vs avg", "good": "down"},
-    {"label": "Median top-3 run", "value": f'{runs.length.median():.0f}<small>seasons</small>'},
+    {"label": "Median top-3 run", "value": "<small>".join(charts.fmt(runs.length.median(), "seasons").split(" ")) + "</small>"},
     {"label": "Longest top-3 run", "value": f'{runs.length.max():.0f}<small>seasons</small>'},
 ])
 
@@ -162,18 +162,14 @@ else:
 if runs.empty:
     f1.section("Sector 3 · 4c  Dynasties", "No top-3 runs in these seasons", "")
 else:
-    longest = runs.loc[runs.length.idxmax()]
-    ongoing = runs[runs.ongoing].team.tolist()
-    title = f"{longest.team}'s {longest.length}-season run is the longest"
-    if ongoing:
-        title += f"; {', '.join(ongoing)} still going"
-    f1.section("Sector 3 · 4c · 4d  Dynasties", title,
+    longest = runs.index[runs.length == runs.length.max()]  # every run tied for longest
+    f1.section("Sector 3 · 4c · 4d  Dynasties", charts.runs_takeaway(runs),
                f"Every unbroken run of seasons a team spent in the top 3 that overlaps {period}. Runs are "
                f"measured over the full history, so a run can start before the chosen seasons. "
-               f"Median run {runs.length.median():.0f} seasons, longest {runs.length.max()}.")
+               f"Median run {charts.fmt(runs.length.median(), 'seasons')}, longest {charts.fmt(runs.length.max(), 'seasons')}.")
     order = runs.sort_values(["first", "last"])
     labels = [f"{t} · {a}–{b}" for t, a, b in zip(order.team, order["first"], order["last"])]
-    colors = [RED if i == longest.name else (INK if o else NEUTRAL)
+    colors = [RED if i in longest else (INK if o else NEUTRAL)
               for i, o in zip(order.index, order.ongoing)]
     tl = go.Figure(go.Bar(
         base=order["first"] - 0.45, x=order.length - 0.1, y=labels, orientation="h",
