@@ -40,3 +40,19 @@ def test_cover_median_run_uses_the_seasons_format_that_keeps_the_half(engine):
     tiles = [m.value for m in app.markdown if "Typical top-3 stay" in m.value]
     assert len(tiles) == 1 and f'<div class="val">{want}</div>' in tiles[0]
     assert want == "4<small>seasons</small>"
+
+
+def test_cover_opens_after_a_deploy_left_old_code_in_memory(monkeypatch):
+    """8 Dec: after #57 deployed, the live app kept its old dashboard.metrics and the cover crashed
+    (AttributeError: points_tie_out). The app must import the code as it is on disk."""
+    import sys
+    import types
+
+    import dashboard
+
+    stale = types.ModuleType("dashboard.metrics")  # the old copy: no points_tie_out
+    stale.__file__ = str(ROOT / "dashboard" / "metrics.py")
+    monkeypatch.setitem(sys.modules, "dashboard.metrics", stale)
+    monkeypatch.setattr(dashboard, "metrics", stale, raising=False)
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    assert not app.exception, app.exception
