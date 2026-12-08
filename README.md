@@ -1,18 +1,45 @@
-# Dashboard Template
-
-A template for a Streamlit dashboard on the course PostgreSQL server: the
-connection already set up for Streamlit Community Cloud, a data layer, and a
-test suite.
+# Gridline Motorsport: 2027 product review dashboard
 
 **Live app:** https://forest-team-10-gridline-motorsports.streamlit.app/
 
----
+A Streamlit dashboard for Anne Sheridan, Head of Product at Gridline Motorsport, a company that
+sells data packages to Formula 1 teams. At the 2027 product review on 14 December 2026, Anne
+chooses which one package to build next:
 
-## Start a project from it
+- a **qualifying package** (one-lap pace): does where a car starts decide where it finishes?
+- a **race-day package** (reliability and pit stops): do breakdowns and faster stops still decide results?
 
-On GitHub, **Use this template → Create a new repository**, or ask Claude Code:
+She also needs to know who to sell it to. Her theory is that the chasing pack, not the dominant
+top three, is the market. Her one firm rule: every points figure must match the official
+championship standings.
 
-> *"Create a **public** GitHub repository called `<section>-team-<n>-dashboard` from the template `wfu-martin/dashboard-template`, and clone it here."*
+The dashboard answers from Formula 1 race results since 1950 in the [`gridline` database](https://datalake.databasevoyager.com/gridline/), seasons 2000–2025
+unless a page says otherwise. It does not make the call; it lays out the evidence for each side.
+
+## What's in the app
+
+| Page | What it shows |
+|---|---|
+| **The call** | Both packages head to head: three numbers for each side, the evidence so far, and who buys it |
+| **Anne's brief** | Anne's email that started the project, word for word |
+| **Qualifying package** | Pole-win share by season, where each grid slot tends to finish, and how often the back of the grid scores or reaches the podium |
+| **Race-day package** | Mechanical retirement rates, for all starters and for the top 10, and what faster pit stops are worth in places gained |
+| **Market** | The top 3's share of points and wins, the chasing pack for any season, and how long teams stay in the top 3 |
+
+Each page has a season slider in the sidebar. Every points figure is checked against the official
+constructors' standings, and the app says so on screen.
+
+## Team
+
+| Name | Role |
+|---|---|
+| Caroline Wales | Delivery Lead |
+| Brian Mejia-Lopez | Spec Lead, Design Lead |
+| Brinda Laddha | Pitch Lead |
+| Aiden Kranz | Data Lead |
+| Haoran Zhang | Design Lead |
+
+BAN 6020, Forest Team 10.
 
 ## Run it on your laptop
 
@@ -24,41 +51,34 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then fill in the 
 streamlit run streamlit_app.py
 ```
 
+The database sits on the course server; a VPN can block it.
+
 ## Test it
 
 ```bash
 pytest
 ```
 
-The connection tests run anywhere. The database tests skip until
-`.streamlit/secrets.toml` exists, and `tests/test_connection.py` fails until
-`database` names your team's database.
-
-## Deploy it on Streamlit Community Cloud
-
-You do this once, during the roadmap's hello-world deploy task; `/dashkit:build-next` walks you through it. After that, every merge to `main` redeploys the app.
-
-1. At [share.streamlit.io](https://share.streamlit.io), **Create app** → **Deploy a public app from GitHub**.
-2. Pick this repository, branch `main`, main file `streamlit_app.py`.
-3. **Advanced settings:** Python 3.12, and paste the contents of your `secrets.toml` into **Secrets**.
-4. Deploy, then paste the app's link at the top of this README.
+The tests check every number on screen against an independent query of the database. The
+database tests skip until `.streamlit/secrets.toml` exists. Every pull request to `main` runs
+the full suite on GitHub, and every merge to `main` redeploys the live app.
 
 ## What is where
 
 | Path | What it is |
 |---|---|
-| `streamlit_app.py` | Where the app opens: runs the F1 design in `sandbox/` (the live app) |
-| `sandbox/` | The F1 design: cover with video, Qualifying package, Race-day package, Market |
+| `streamlit_app.py` | Where the app opens: runs the pages in `sandbox/` (the live app) |
+| `sandbox/` | The pages: The call, Anne's brief, Qualifying package, Race-day package, Market |
 | `team_app.py` | The team's first screens (Saturday, Race day, Market), kept and tested (`streamlit run team_app.py`) |
 | `dashboard/db.py` | Every connection setting, and why |
 | `dashboard/metrics.py` | One function per figure on screen |
 | `dashboard/charts.py` | Headlines, number tiles, and charts in the house style |
 | `.streamlit/config.toml` | The app's colors and font |
-| `tools/progress.py` | The two-line progress tracker the skills show |
-| `tests/` | The tests; `test_connection.py` proves the app reads your database |
-| `briefs/stakeholder-email.md` | Your stakeholder brief: one person, one decision, exactly 4 high-level business questions. Start the spec with `/dashkit:spec briefs/stakeholder-email.md` |
-| `spec.md` | What to build (written with `/dashkit:spec`) |
-| `design.md` | Each screen as drawn, and the style rules (screens drawn with `/dashkit:design`) |
-| `ROADMAP.md` | Phases and critical path (written with `/dashkit:roadmap`) |
+| `tests/` | The tests; `test_connection.py` proves the app reads the `gridline` database |
+| `briefs/stakeholder-email.md` | Anne's brief |
+| `spec.md` | What the dashboard answers, how each figure is defined, and the data it uses |
+| `design.md` | Each screen as drawn, and the style rules |
+| `ROADMAP.md` | Phases and who did what |
 | `ROLES.md` | Who owns what |
 | `CLAUDE.md` | What Claude Code reads at the start of every session |
+| `tools/progress.py` | The progress tracker the course's Claude Code skills show |
