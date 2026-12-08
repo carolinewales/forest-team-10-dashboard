@@ -201,3 +201,18 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
         showlegend=False,
     )
     return fig
+
+
+def runs_takeaway(runs):
+    """4c's headline: the longest top-3 run, and the longest one still going if that is another run."""
+    length = runs["length"].max()
+    longest = runs[runs["length"] == length]
+    ongoing = runs[runs["ongoing"]].sort_values("length", ascending=False)
+    if len(longest) > 1:
+        teams = longest["team"].tolist()
+        text = f"{', '.join(teams[:-1])} and {teams[-1]} tie for the longest run, at {length} seasons each"
+    else:
+        text = f"{longest['team'].iloc[0]}'s {length}-season run is the longest"
+        if longest["ongoing"].iloc[0]:
+            return f"{text} and is still going"
+    return text if ongoing.empty else f"{text}; {ongoing['team'].iloc[0]}'s is still going"
