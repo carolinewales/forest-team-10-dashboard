@@ -222,21 +222,6 @@ def number_repeats(teams):
     return teams.where(entry == 1, teams + " (entry " + entry.astype(str) + ")")
 
 
-def runs_takeaway(runs):
-    """4c's headline: the longest top-3 run, and the longest one still going if that is another run."""
-    length = runs["length"].max()
-    longest = runs[runs["length"] == length]
-    ongoing = runs[runs["ongoing"]].sort_values("length", ascending=False)
-    if len(longest) > 1:
-        teams = longest["team"].tolist()
-        text = f"{', '.join(teams[:-1])} and {teams[-1]} tie for the longest run, at {length} seasons each"
-    else:
-        text = f"{longest['team'].iloc[0]}'s {length}-season run is the longest"
-        if longest["ongoing"].iloc[0]:
-            return f"{text} and is still going"
-    return text if ongoing.empty else f"{text}; {ongoing['team'].iloc[0]}'s is still going"
-
-
 def market():
     lo, hi = st.sidebar.slider("Seasons", 1958, 2025, (2000, 2025), key="market_seasons")
     season = st.sidebar.selectbox("Chasing-pack season", range(2025, 1957, -1), key="chasing_pack_season",
@@ -275,8 +260,7 @@ def market():
                     f"Share of all points (left) and of all race wins (right) that went to the top 3 teams in the "
                     f"official constructors' championship, by season, {lo}–{hi}.")
     if lo <= 2007 <= hi:
-        st.caption("2007: McLaren won 8 of 17 races but was excluded from the championship, "
-                   "so its wins are not in the top-3 share.")
+        st.caption(metrics.NOTE_2007)
     shares = share[["top3_points_share", "top3_win_share"]]
     scale = [shares.min().min() - 0.05, shares.max().max() + 0.05]
     for column, col, label in zip(st.columns(2), shares, ["Top-3 share of points", "Top-3 share of wins"]):
@@ -300,7 +284,7 @@ def market():
         st.caption("In this season a team can be listed more than once, by engine maker, and can also be in the top 3.")
 
     # 4c (4d is answered by the two run tiles)
-    charts.headline(runs_takeaway(runs),
+    charts.headline(charts.runs_takeaway(runs),
                     "Unbroken runs of consecutive seasons in the top 3 of the official constructors' championship. "
                     f"Every run that overlaps {lo}–{hi} is listed at its full length, including seasons outside "
                     "that range. Ongoing: the run reaches 2025.")

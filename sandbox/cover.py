@@ -11,6 +11,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).par
 
 import streamlit as st  # noqa: E402
 
+from dashboard import charts, metrics as m  # noqa: E402
 from dashboard.db import get_engine  # noqa: E402
 import f1_style as f1  # noqa: E402
 from f1_style import pct  # noqa: E402
@@ -35,6 +36,7 @@ def evidence(_e):
         "share": q.top3_share(_e, LAST, LAST).iloc[0],
         "standings": standings[standings.year == LAST].dropna(subset=["position"]).sort_values("position"),
         "runs": q.runs_overlapping(q.top3_runs(standings), FIRST, LAST),
+        "tie": m.points_tie_out(_e, LAST, LAST),
     }
 
 
@@ -52,6 +54,11 @@ f1.header("Gridline Motorsport · 2027 product review", "The ", "call",
 st.markdown(f'<div class="countdown"><b>{max(days, 0)}</b><span>days to the product review · 14 Dec</span></div>'
             if days >= 0 else '<div class="countdown"><span>Product review: 14 Dec</span></div>',
             unsafe_allow_html=True)
+
+# The database's name, and one small link to Anne's brief (word for word on its own page).
+src, link = st.columns([3, 1])
+src.caption("Data from the `gridline` database")
+link.page_link(str(Path(__file__).with_name("brief.py")), label="Anne's brief →")
 
 
 def card(side, day, name, camp, rows):
@@ -112,6 +119,8 @@ f1.section("Who buys it", f"The top 3 took {pct(share.points_share)} of points a
 chips = "".join(f'<span class="chip top">P{int(r.position)} {r.team}</span>' for r in table.head(3).itertuples())
 chips += "".join(f'<span class="chip pack">P{int(r.position)} {r.team}</span>' for r in pack.itertuples())
 pack_share = pack.points.sum() / table.points.sum()
+# Same format as the Market page: a median can end in .5, so keep the half.
+median_run = "<small>".join(charts.fmt(runs.length.median(), "seasons").split(" ")) + "</small>"
 st.markdown(f"""
 <div class="buyers">
   <div><div class="chips">{chips}</div></div>
@@ -119,7 +128,7 @@ st.markdown(f"""
     <div class="tile"><div class="lab">Chasing pack · {LAST}</div><div class="val">{len(pack)}<small>teams</small></div>
       <div class="del" style="color:{f1.MUTED}">{pct(pack_share)} of points</div></div>
     <div class="tile" style="--d:.5s"><div class="lab">Typical top-3 stay</div>
-      <div class="val">{runs.length.median():.0f}<small>seasons</small></div>
+      <div class="val">{median_run}</div>
       <div class="del" style="color:{f1.MUTED}">longest {runs.length.max()}</div></div>
   </div>
 </div>""", unsafe_allow_html=True)
@@ -127,8 +136,11 @@ st.page_link(str(Path(__file__).with_name("market.py")), label="Open the Market 
 
 # Anne's constraint: points must tie out to the official standings.
 top4 = " · ".join(f"{r.team} {r.points:,.0f}" for r in table.head(4).itertuples())
-st.markdown(f'<div class="tie">✓ Points tie out to the official constructors\' standings '
-            f'<span>{LAST}: {top4}</span></div>', unsafe_allow_html=True)
+tie = ev["tie"]
+n_ok = int((tie.difference == 0).sum())
+f1.tie("Points tie out to the official constructors' standings" if n_ok == len(tie)
+       else "Points shown are the official constructors' standings",
+       f"{LAST}: {n_ok} of {len(tie)} teams add up race by race · {top4}", warn=n_ok < len(tie))
 
 st.markdown('<div class="checker" style="margin-top:36px"></div>', unsafe_allow_html=True)
 st.caption(f"Background video: 2021 Russian Grand Prix, cars leaving the grid. "

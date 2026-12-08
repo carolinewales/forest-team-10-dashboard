@@ -132,6 +132,9 @@ div.lede b { color: RED; font-weight: 800; }
 .tie { display: inline-flex; gap: 10px; align-items: center; color: GREEN; font-weight: 700; font-size: .9rem;
   border: 1px solid #2BD96B55; background: #2BD96B12; border-radius: 6px; padding: 6px 12px; margin-top: 12px; }
 .tie span { color: MUTED; font-weight: 600; }
+.tie.warn { color: AMBER; border-color: #FFB80055; background: #FFB80012; }
+.tie.warn span { color: #C9CED6; }
+.tie { flex-wrap: wrap; letter-spacing: .04em; }
 
 /* ---- Motion ---- */
 html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"],
@@ -269,6 +272,12 @@ def section(tag: str, title: str, note: str, ghost: bool = False) -> None:
     st.markdown(f'<div class="kerb"></div><span class="sector{" ghost" if ghost else ""}">{tag}</span>'
                 f'<div class="sec-title">{title}</div><div class="sec-note">{note}</div>',
                 unsafe_allow_html=True)
+
+
+def tie(label: str, detail: str, warn: bool = False) -> None:
+    """A small tie-out chip: green when the points add up race by race, amber (with the reason) when not."""
+    cls = "tie warn" if warn else "tie"
+    st.markdown(f'<div class="{cls}">✓ {label} <span>{detail}</span></div>', unsafe_allow_html=True)
 
 
 def note(html: str) -> None:

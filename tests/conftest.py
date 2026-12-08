@@ -30,3 +30,19 @@ def scalar(engine, sql: str, params: dict | None = None):
     """The single value an independent SQL query returns."""
     with engine.connect() as conn:
         return conn.execute(text(sql), params or {}).scalar_one()
+
+
+@pytest.fixture
+def fresh_app_state():
+    """Run a whole-app test clean: Streamlit keeps the secrets file it read first, the
+    connection and the answers between runs, so reset them before and after."""
+    import streamlit as st
+
+    def reset():
+        st.secrets._reset()
+        st.cache_resource.clear()
+        st.cache_data.clear()
+
+    reset()
+    yield
+    reset()
