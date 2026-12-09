@@ -68,3 +68,15 @@ def test_cover_opens_after_a_deploy_left_old_code_in_memory(monkeypatch):
     monkeypatch.setattr(dashboard, "metrics", stale, raising=False)
     app = the_call()
     assert not app.exception, app.exception
+
+
+def test_the_call_says_plainly_which_package_to_build():
+    """Review, 8 Dec: the page must say what Anne should decide, with the numbers behind it."""
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    app.switch_page(str(ROOT / "sandbox" / "cover.py")).run()
+    assert not app.exception
+    calls = [m.value for m in app.markdown if "Our recommendation" in m.value]
+    assert len(calls) == 1
+    assert "build the Qualifying package" in calls[0]
+    assert "3 of 3 of its numbers back it" in calls[0] and "Race-day package: 0 of 3" in calls[0]
+    assert "5 of " in calls[0] and "(against 4)" in calls[0]  # likely buyers, as in Who buys it

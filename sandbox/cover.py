@@ -114,9 +114,25 @@ with st.container(horizontal=True, key="evidence_links"):
                  icon=":material/build:", width="content")
 
 # Verdict: a scoreboard of the flags above, one side under each card, so it follows the numbers.
-# The decision stays Anne's.
+# Anne decides on 14 Dec; we still say which package we would build.
 q_up = sum(r["up"] for r in qual_rows)
 r_up = sum(r["up"] for r in race_rows)
+# Anne builds one package: for each, which chasing-pack teams look like buyers (Market's "Who would buy").
+fit = pack[["constructor_id", "team"]].merge(ev["fit"], on="constructor_id", how="left")
+buy_q = fit.loc[fit.qualifying.fillna(False), "team"].tolist()
+buy_r = fit.loc[fit.race_day.fillna(False), "team"].tolist()
+
+
+def recommendation():
+    """The package with more of its numbers backing it; likely buyers break a tie."""
+    q = (q_up, len(buy_q), len(qual_rows), "Qualifying")
+    r = (r_up, len(buy_r), len(race_rows), "Race-day")
+    if q[:2] == r[:2]:
+        return "Our recommendation: the numbers do not separate the two packages. Anne decides on 14 Dec."
+    (wn, wb, wof, win), (ln, lb, lof, lose) = (q, r) if q[:2] > r[:2] else (r, q)
+    return (f"<b>Our recommendation: build the {win} package.</b> {wn} of {wof} of its numbers back it "
+            f"(the {lose} package: {ln} of {lof}), and {wb} of {len(pack)} chasing teams look like "
+            f"buyers (against {lb}). Anne decides on 14 Dec.")
 
 
 def side(name, n, of):
@@ -128,7 +144,7 @@ def side(name, n, of):
 st.markdown(f'<div class="verdict"><span>The evidence so far</span>'
             f'<div class="vgrid">{side("Qualifying package", q_up, len(qual_rows))}<div></div>'
             f'{side("Race-day package", r_up, len(race_rows))}</div>'
-            f'<div class="vcall">The call is Anne’s on 14 Dec.</div></div>', unsafe_allow_html=True)
+            f'<div class="vcall">{recommendation()}</div></div>', unsafe_allow_html=True)
 with st.expander("How the count works"):
     st.markdown("A number counts for its package when it supports that camp's claim. Qualifying is backed when "
                 "starting first wins more often than average, more grid places mean more podiums, and the back of "
@@ -138,10 +154,6 @@ with st.expander("How the count works"):
                 + (f" (race day from {RD_FIRST}, when pit stop records begin)." if RD_FIRST > FIRST else "."))
 
 # ---- Who buys it -------------------------------------------------------------
-# Anne builds one package: for each, which chasing-pack teams look like buyers (Market's "Who would buy").
-fit = pack[["constructor_id", "team"]].merge(ev["fit"], on="constructor_id", how="left")
-buy_q = fit.loc[fit.qualifying.fillna(False), "team"].tolist()
-buy_r = fit.loc[fit.race_day.fillna(False), "team"].tolist()
 pack_share = pack.points.sum() / table.points.sum()
 # Same format as the Market page: a median can end in .5, so keep the half.
 median_run = "<small>".join(charts.fmt(runs.length.median(), "seasons").split(" ")) + "</small>"
