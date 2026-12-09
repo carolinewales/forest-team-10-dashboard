@@ -61,7 +61,7 @@ ss = slot_season(engine)
 
 with st.sidebar:
     st.markdown('<div class="eyebrow">Race control</div>', unsafe_allow_html=True)
-    first, last = st.slider("Seasons", 1958, 2025, (2000, 2025), key="sat_seasons")
+    first, last = f1.seasons(1958, "sat_seasons")
     st.caption("Starters only. Grid slot is where the car actually started, after penalties.")
 
 pw = pole_win(engine, first, last)
@@ -78,10 +78,10 @@ period = f"{first}–{last}" if first != last else str(last)
 
 f1.header("Gridline Motorsport · Product review · Saturday: does where you start decide where you finish?",
           "Qualifying ", "package",
-          f"Pole won <b>{pct(latest_pw.rate)}</b> of races in {yr}. Start 11th or lower and you reached "
+          f"The car starting first won <b>{pct(latest_pw.rate)}</b> of races in {yr}. Start 11th or lower and you reached "
           f"the podium just <b>{pct(latest_back.podium_rate)}</b> of the time.")
 f1.tower([
-    {"label": f"Won from pole · {yr}", "value": pct(latest_pw.rate),
+    {"label": f"Won from 1st on the grid · {yr}", "value": pct(latest_pw.rate),
      "delta": latest_pw.rate - pw.rate.mean(), "versus": f"vs {period} avg"},
     {"label": f"Points from P11+ · {yr}", "value": pct(latest_back.points_rate),
      "delta": latest_back.points_rate - back.points_rate.mean(), "versus": "vs avg"},
@@ -90,7 +90,7 @@ f1.tower([
 ])
 
 # ---- Sector 1 · 1a ------------------------------------------------------------
-f1.section("Sector 1 · 1a", f"Pole won {pct(latest_pw.rate)} of races in {yr}",
+f1.section("Sector 1 · 1a", f"The car starting first won {pct(latest_pw.rate)} of races in {yr}",
            f"Share of races won from grid slot 1, by season. {period} average: {pct(pw.rate.mean())}. "
            "Dotted lines mark rule changes.")
 trend = charts.trend_line(pw, "year", "rate", "percent")
@@ -107,11 +107,7 @@ parts = [f"<b>{pct(pt.loc[k, 'rate'])}</b> on {name} ({int(pt.loc[k, 'races'])} 
          + (", too few to compare)" if pt.loc[k, "races"] < MIN_RACES else ")")
          for k, name in TRACK_NAMES.items() if k in pt.index]
 if parts:
-    f1.note(f"By track type, {period}, pole won " + "; ".join(parts) + ".")
-
-with st.expander("Watch: a pole lap on a street circuit, Singapore 2025", icon=":material/play_circle:"):
-    st.video("https://www.youtube.com/watch?v=UsYE6ctkLEg")
-    st.caption("George Russell's pole lap, 2025 Singapore Grand Prix. Video: FORMULA 1 on YouTube (embedded).")
+    f1.note(f"By track type, {period}, the car starting first won " + "; ".join(parts) + ".")
 
 # ---- Sector 2 · 1b ------------------------------------------------------------
 w20 = s.loc[20, "win_rate"]

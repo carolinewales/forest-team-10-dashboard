@@ -111,10 +111,6 @@ div.lede b { color: RED; font-weight: 800; }
   border-top: 1px solid GRID; }
 .ev .big { font-size: 1.9rem; font-weight: 900; font-style: italic; line-height: 1; }
 .ev .txt { font-size: .95rem; color: INK; }
-.ev .tag { display: inline-block; margin-top: 4px; font-size: .68rem; font-weight: 700; letter-spacing: .14em;
-  padding: 1px 7px; border-radius: 3px; }
-.ev .tag.up { color: #0E0F13; background: GREEN; }
-.ev .tag.down { color: #0E0F13; background: AMBER; }
 .vs { display: flex; align-items: center; justify-content: center; }
 .vs b { width: 52px; height: 52px; border-radius: 50%; background: RED; color: #fff; display: flex;
   align-items: center; justify-content: center; font-weight: 900; font-style: italic; font-size: 1.1rem;
@@ -129,6 +125,7 @@ div.lede b { color: RED; font-weight: 800; }
   letter-spacing: .05em; text-transform: uppercase; }
 .chip.top { color: MUTED; }
 .chip.pack { border-color: RED; color: INK; background: RED1a; }
+.tile .hint { cursor: help; opacity: .65; font-size: .8rem; letter-spacing: 0; }
 .tie { display: inline-flex; gap: 10px; align-items: center; color: GREEN; font-weight: 700; font-size: .9rem;
   border: 1px solid #2BD96B55; background: #2BD96B12; border-radius: 6px; padding: 6px 12px; margin-top: 12px; }
 .tie span { color: MUTED; font-weight: 600; }
@@ -249,6 +246,39 @@ def header(eyebrow: str, left: str, right: str, lede: str) -> None:
 <div class="lede">{lede}</div>""", unsafe_allow_html=True)
 
 
+# Plain-English help for each tile, matched on the start of its label (longest first), shown on hover.
+TILE_HELP = [
+    ("Won from 1st on the grid", "Share of races won by the car that started at the front of the grid."),
+    ("Points from P11+", "Share of cars that started 11th or further back and still finished in the top 10, "
+                         "which score points."),
+    ("Podium from P11+", "Share of cars that started 11th or further back and still finished in the top 3."),
+    ("Win from P", "Chance of winning from this starting place, over the chosen seasons."),
+    ("Podium from P", "Chance of a top-3 finish from this starting place."),
+    ("Points from P", "Chance of a top-10 finish, which scores points, from this starting place."),
+    ("Did not finish from P", "Share of cars from this starting place that did not reach the finish "
+                              "(a breakdown, a crash and the like)."),
+    ("Comebacks", "Races where a car started this far back and still got the chosen result."),
+    ("Starts from P", "How many times a car started from this place or further back."),
+    ("Comeback rate", "Comebacks divided by starts: how often a car from this far back got the chosen result."),
+    ("Mechanical retirements", "Share of cars that stopped because a part failed (engine, gearbox and the like). "
+                               "Crashes do not count."),
+    ("Top-10 starters, mechanical", "The same breakdown rate, for cars that started in the top 10 only."),
+    ("Places gained, faster stoppers", "Average places a driver gained in the race when their pit stops were "
+                                       "faster than that race's median, against drivers whose stops were slower."),
+    ("Top-3 share of points", "Share of all championship points won by that season's three best teams."),
+    ("Top-3 share of wins", "Share of all races won by that season's three best teams."),
+    ("Median top-3 run", "How many seasons in a row a team typically stays in the top 3."),
+    ("Longest top-3 run", "The longest unbroken streak of seasons a team spent in the top 3."),
+    ("Teams in the pack", "Teams that finished 4th or lower: the market Anne's theory points to."),
+    ("Pack's share of points", "Share of all points that went to the teams 4th or lower."),
+    ("Closest gap to P3", "Points between the best chasing team and the team in 3rd."),
+]
+
+
+def tile_help(label: str) -> str:
+    return next((text for start, text in TILE_HELP if label.startswith(start)), "")
+
+
 def tower(tiles: list[dict]) -> None:
     """Timing-tower tiles. Each: label, value (text), optional delta (fraction or number),
     delta_unit ("pts" for percentage points by default), versus, good ("up" or "down")."""
@@ -262,7 +292,10 @@ def tower(tiles: list[dict]) -> None:
             amount = f"{abs(d) * 100:.1f} pts" if unit == "pts" else f"{abs(d):.2f}{unit}"
             delta = (f'<div class="del" style="color:{GREEN if good else AMBER}">'
                      f'{"▲" if up else "▼"} {amount} {t.get("versus", "")}</div>')
-        html.append(f'<div class="tile" style="--d:{0.35 + 0.15 * k:.2f}s"><div class="lab">{t["label"]}</div>'
+        tip = t.get("help") or tile_help(t["label"])
+        hint = f' <span class="hint" title="{tip}">ⓘ</span>' if tip else ""
+        html.append(f'<div class="tile" style="--d:{0.35 + 0.15 * k:.2f}s" title="{tip}">'
+                    f'<div class="lab">{t["label"]}{hint}</div>'
                     f'<div class="val">{t["value"]}</div>{delta}</div>')
     st.markdown(f'<div class="tower" style="grid-template-columns:repeat({len(tiles)},1fr)">'
                 + "".join(html) + "</div>", unsafe_allow_html=True)
@@ -272,6 +305,22 @@ def section(tag: str, title: str, note: str, ghost: bool = False) -> None:
     st.markdown(f'<div class="kerb"></div><span class="sector{" ghost" if ghost else ""}">{tag}</span>'
                 f'<div class="sec-title">{title}</div><div class="sec-note">{note}</div>',
                 unsafe_allow_html=True)
+
+
+def seasons(first_allowed: int, key: str) -> tuple[int, int]:
+    """The Seasons slider, one range for the whole app: every page opens on the range last chosen on any page.
+
+    A page whose data starts later (pit stops: 1994) shows the range from its first season and leaves the
+    shared range as it was, so the other pages keep the earlier years.
+    """
+    shared = st.session_state.setdefault("seasons", (2000, 2025))
+    st.session_state[key] = tuple(min(max(year, first_allowed), 2025) for year in shared)
+
+    def keep():
+        st.session_state["seasons"] = st.session_state[key]
+
+    return st.slider("Seasons", first_allowed, 2025, key=key, on_change=keep,
+                     help="One range for every page: change it here and the other pages follow.")
 
 
 def tie(label: str, detail: str, warn: bool = False) -> None:
