@@ -1,4 +1,4 @@
-"""Market, "Who needs which package": each chasing team's start, finish, places gained and breakdown rate
+"""Market, "Who would buy which package": each chasing team's start, finish, places gained and breakdown rate
 (metrics.team_race_profile) reconcile with the raw race rows, and the rule (metrics.package_fit) reads as stated."""
 
 from pathlib import Path
@@ -56,12 +56,12 @@ def test_package_fit_reads_as_stated():
 
 
 @pytest.mark.usefixtures("fresh_app_state")
-def test_market_shows_who_needs_which_package(engine):
+def test_market_shows_who_would_buy_which_package(engine):
     app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=90).run()
     app.switch_page(str(ROOT / "sandbox" / "market.py")).run()
     assert not app.exception, app.exception
-    tables = [d.value for d in app.dataframe if "points_to" in d.value.columns]
+    tables = [d.value for d in app.dataframe if "would_buy" in d.value.columns]
     assert len(tables) == 1
     table = tables[0]
     assert len(table) == 7 and table.iloc[0]["team"] == "Ferrari"  # the 2025 chasing pack, Ferrari to Alpine
-    assert set(table["points_to"]) <= {"Qualifying", "Race day", "Both", "Neither"}
+    assert set(table["would_buy"]) <= {"Qualifying", "Race day", "Either", "Neither"}
