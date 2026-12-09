@@ -344,6 +344,47 @@ def chasing_pack(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
     )
 
 
+def season_place_value(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
+    """What one place is worth in one season: races held, and midfield points per place.
+
+    Points per place = (average points for finishing 6th minus for 11th) / 5, the five places
+    around the points line where the chasing pack races. One row; columns: races, points_per_place.
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT (SELECT COUNT(*) FROM race WHERE year = :y) AS races,
+               ((AVG(CASE WHEN rr.position_number = 6 THEN COALESCE(rr.points, 0) END)
+                 - AVG(CASE WHEN rr.position_number = 11 THEN COALESCE(rr.points, 0) END)) / 5.0)::float
+                   AS points_per_place
+        FROM race_result rr JOIN race r ON r.id = rr.race_id
+        WHERE r.year = :y
+        """,
+        {"y": season},
+    )
+
+
+def chasing_pack_gaps(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Points between each chasing-pack team (4th or lower) and the team one place ahead, per season.
+
+    Official standings figures. Columns: year, gap. Seasons first to last, both included.
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT year, gap FROM (
+            SELECT year, LAG(points) OVER (PARTITION BY year ORDER BY position_number, position_display_order)
+                         - points AS gap
+            FROM season_constructor_standing
+            WHERE year BETWEEN :a AND :b AND position_number >= 4
+        ) g
+        WHERE gap IS NOT NULL
+        ORDER BY year
+        """,
+        {"a": first, "b": last},
+    )
+
+
 def team_race_profile(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
     """Each team's Saturday and Sunday in one season: where its cars started and finished, and how often they broke.
 

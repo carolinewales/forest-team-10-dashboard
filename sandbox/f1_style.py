@@ -47,6 +47,7 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
   background: repeating-conic-gradient(INK 0 25%, #0E0F13 0 50%) 0 0 / 10px 10px; }
 .hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .eyebrow { color: RED; font-weight: 700; letter-spacing: .22em; font-size: .8rem; text-transform: uppercase; }
+.ask { color: INK; font-weight: 600; font-size: 1.1rem; letter-spacing: .01em; margin-top: 4px; }
 .title { font-weight: 900; font-style: italic; font-size: 3.6rem; line-height: 1; margin: 4px 0 6px;
   text-transform: uppercase; letter-spacing: -0.02em; }
 .title span { color: RED; }
@@ -212,16 +213,6 @@ html, body { background: #0E0F13 !important; }
 .verdict .mini .val small { color: MUTED; font-size: .85rem; font-weight: 700; font-style: normal; margin-left: 4px; }
 .verdict .mini .sub { color: MUTED; font-size: .8rem; font-weight: 500; }
 .verdict .vcall { color: MUTED; font-size: .85rem; margin-top: 12px; padding-top: 10px; border-top: 1px solid GRID; }
-/* Photo banner at the top of each screen */
-.banner { position: relative; height: 200px; margin: 0 0 14px; border-radius: 12px; overflow: hidden;
-  border: 1px solid GRID; }
-.banner img { width: 100%; height: 100%; object-fit: cover; object-position: center var(--y, 50%);
-  filter: saturate(.85) contrast(1.05); display: block; }
-.banner::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, #0E0F13d9 0%, #0E0F1340 45%, transparent 75%),
-              linear-gradient(0deg, #0E0F13 0%, transparent 45%); }
-.banner .credit { position: absolute; right: 10px; bottom: 6px; z-index: 1; font-size: .68rem; color: MUTED; }
-.banner .credit a { color: MUTED; }
 .bgfx .streak { position: absolute; left: 0; height: 2px; width: 32vw; border-radius: 2px; opacity: 0;
   background: linear-gradient(90deg, transparent, RED, #fff8, transparent); animation: streak linear 2 both; }
 @keyframes streak { 0% { transform: translateX(-40vw); opacity: 0; } 10% { opacity: .35; }
@@ -237,7 +228,7 @@ html, body { background: #0E0F13 !important; }
 .title { animation: launch .9s cubic-bezier(.2,.9,.2,1) both; }
 @keyframes launch { from { opacity: 0; transform: translateX(-80px) skewX(-18deg); filter: blur(8px); }
   to { opacity: 1; transform: none; filter: none; } }
-.eyebrow, .lede { animation: fadeup .7s .25s both; }
+.eyebrow, .ask, .lede { animation: fadeup .7s .25s both; }
 @keyframes fadeup { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .tile { position: relative; overflow: hidden; animation: tower .55s cubic-bezier(.2,.9,.2,1) both;
   animation-delay: var(--d, 0s); }
@@ -335,13 +326,6 @@ def setup(flyby: bool = False, slides: bool = False) -> None:
                 unsafe_allow_html=True)
 
 
-def banner(src: str, alt: str, credit: str, page: str, y: int = 50) -> None:
-    """Full-width photo strip with a credit line; y = vertical focus of the crop, in percent."""
-    st.markdown(f'<div class="banner" style="--y:{y}%"><img src="{src}" alt="{alt}">'
-                f'<div class="credit">Photo: <a href="{page}" target="_blank">{credit}</a></div></div>',
-                unsafe_allow_html=True)
-
-
 def pct(x) -> str:
     return charts.fmt(x, "percent")
 
@@ -349,10 +333,15 @@ def pct(x) -> str:
 def header(eyebrow: str, left: str, right: str, lede: str) -> None:
     """Checkered strip, eyebrow, two-tone title, start lights, one-line takeaway (lede may use <b>)."""
     lights = "".join(f'<i style="--d:{0.5 + 0.5 * k:.1f}s"></i>' for k in range(5))
+    # "Brand · Review · The page's question": the question gets its own readable line under the red brand line.
+    parts = eyebrow.split(" · ", 2)
+    top = f'<div class="eyebrow">{" · ".join(parts[:2])}</div>'
+    if len(parts) == 3:
+        top += f'<div class="ask">{parts[2]}</div>'
     st.markdown(f"""
 <div class="checker"></div>
 <div class="hero">
-  <div><div class="eyebrow">{eyebrow}</div><div class="title">{left}<span>{right}</span></div></div>
+  <div>{top}<div class="title">{left}<span>{right}</span></div></div>
   <div class="lights-wrap"><div class="lights">{lights}</div><div class="go">LIGHTS OUT</div></div>
 </div>
 <div class="lede">{lede}</div>""", unsafe_allow_html=True)
@@ -461,15 +450,17 @@ def skin(fig, height: int):
     return fig
 
 
-def mark_eras(fig, first: int, last: int):
-    """Dotted line and short label for each rule change inside the range."""
+def mark_eras(fig, first: int, last: int, rows: int = 2):
+    """Dotted line and short label for each rule change inside the range; rows=3 spreads the tags out
+    so neighbouring changes (2010, 2011, 2014) never collide on a laptop screen."""
     for i, (year, label) in enumerate((y, l) for y, l in ERAS.items() if first < y <= last):
         fig.add_vline(x=year, line={"color": "#8A919C", "dash": "dash", "width": 1.2})
-        # Two rows of tags, both above the plot so they never cover the data.
-        fig.add_annotation(x=year, y=1.0, yshift=30 if i % 2 == 0 else 4, yanchor="bottom", yref="paper",
+        # Rows of tags above the plot, so they never cover the data.
+        shifts = (56, 30, 4) if rows == 3 else (30, 4)
+        fig.add_annotation(x=year, y=1.0, yshift=shifts[i % rows], yanchor="bottom", yref="paper",
                            text=f"<b>{label.upper()}</b>", showarrow=False, xanchor="left", xshift=3,
                            bgcolor="rgba(22,24,30,.92)",
                            bordercolor="#5A606B", borderwidth=1, borderpad=3,
                            font={"size": 11, "color": "#F2F3F5", "family": FONT})
-    fig.update_layout(margin={"t": 64})
+    fig.update_layout(margin={"t": 90 if rows == 3 else 64})
     return fig
