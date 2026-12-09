@@ -166,17 +166,20 @@ else:
     # ---- Which package each chasing team needs: Saturday and Sunday signals --------
     fit, field_mech, field_stop = needs(engine, season)
     fit = pack[["constructor_id", "position", "team"]].merge(fit, on="constructor_id", how="left")
-    fit["points_to"] = [("Both" if q and r else "Qualifying" if q else "Race day" if r else "Neither")
+    # Anne builds one package: "Either" means the team would buy whichever she builds.
+    fit["would_buy"] = [("Either" if q and r else "Qualifying" if q else "Race day" if r else "Neither")
                         for q, r in zip(fit.qualifying.fillna(False), fit.race_day.fillna(False))]
     n_q, n_r = int(fit.qualifying.fillna(False).sum()), int(fit.race_day.fillna(False).sum())
-    f1.section("Sector 2 · 4b+  Who needs which package",
-               f"In {season}, {n_q} of {len(fit)} chasing teams point to the qualifying package, {n_r} to race day",
-               f"Qualifying: the team's cars gained places in races on average, so where they started held them back. "
-               f"Race day: the team broke down more often than the field ({pct(field_mech)}). "
-               "Pit stop times are shown for reference: teams differ by fractions of a second, worth little. "
-               "A team can point to both. These are signals for the sales pitch; the call stays Anne's.")
+    f1.section("Sector 2 · 4b+  Who would buy which package",
+               f"In {season}, build the qualifying package and {n_q} of {len(fit)} chasing teams look like buyers; "
+               f"build the race-day package and {n_r} do",
+               f"A likely buyer of the qualifying package: the team's cars gained places in races on average, so where "
+               f"they started held them back. Of the race-day package: the team broke down more often than the field "
+               f"({pct(field_mech)}). Pit stop times are shown for reference: teams differ by fractions of a second, "
+               "worth little. Anne builds one package; a team that fits both would buy either. These are signals for "
+               "the sales pitch; the call stays Anne's.")
     st.dataframe(
-        fit[["position", "team", "avg_grid", "avg_finish", "places_gained", "mech_rate", "median_stop", "points_to"]],
+        fit[["position", "team", "avg_grid", "avg_finish", "places_gained", "mech_rate", "median_stop", "would_buy"]],
         hide_index=True, width="stretch",
         column_config={
             "position": st.column_config.NumberColumn("Position", format="P%d"),
@@ -190,7 +193,7 @@ else:
                                                        help="Share of starts ending in a mechanical failure"),
             "median_stop": st.column_config.NumberColumn("Median stop (s)", format="%.2f",
                                                          help="The team's typical pit stop, in seconds"),
-            "points_to": st.column_config.TextColumn("Points to", help="Which package the signals point to"),
+            "would_buy": st.column_config.TextColumn("Would buy", help="Which package the team looks likely to buy; Either: whichever Anne builds"),
         })
 
 # ---- Sector 3 · 4c/4d: dynasties ------------------------------------------------

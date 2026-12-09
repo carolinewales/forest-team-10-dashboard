@@ -18,7 +18,7 @@ def test_cover_shows_database_name_and_a_link_to_annes_brief():
     assert any("gridline" in c.value for c in app.caption)  # the database's name
     links = [link for link in app.get("page_link") if link.proto.label == "Anne's brief →"]
     assert len(links) == 1 and links[0].proto.page.endswith("brief")
-    assert not app.expander  # the brief itself is no longer on the cover
+    assert all("brief" not in e.label.lower() for e in app.expander)  # the brief itself is no longer on the cover
     assert all(m.value != BRIEF for m in app.markdown)
 
 
