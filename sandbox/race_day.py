@@ -11,7 +11,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).par
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from dashboard import charts  # noqa: E402
+from dashboard import charts, metrics  # noqa: E402
 from dashboard.db import get_engine  # noqa: E402
 import f1_style as f1  # noqa: E402
 from f1_style import AMBER, GRID, INK, MUTED, NEUTRAL, RED, pct  # noqa: E402
@@ -41,6 +41,16 @@ def places(_e):
     return q.load_places(_e)
 
 
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
+def place_value(_e, season):
+    return metrics.season_place_value(_e, season).iloc[0]
+
+
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
+def pack_gaps(_e, first, last):
+    return metrics.chasing_pack_gaps(_e, first, last).gap
+
+
 engine = get_engine()
 rel_all, ts_all, pl_all = reliability(engine), team_stops(engine), places(engine)
 
@@ -65,11 +75,6 @@ lede = (f"Mechanical retirements fell from <b>{pct(r0.mech_rate)}</b> ({y0}) to 
 if has_stops:
     edge = pl.loc["Faster", "avg_gained"] - pl.loc["Slower", "avg_gained"]
     lede += f"; faster pit stops are worth just <b>{edge:+.2f}</b> places."
-f1.banner("https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Fale_F1_Monza_2004_77.jpg/"
-          "1920px-Fale_F1_Monza_2004_77.jpg",
-          "A McLaren pit stop seen from above, 2004 Italian Grand Prix",
-          "Fabio Alessandro Locati, CC BY-SA 3.0, via Wikimedia Commons",
-          "https://commons.wikimedia.org/wiki/File:Fale_F1_Monza_2004_77.jpg", y=50)
 f1.header("Gridline Motorsport · Product review · Sunday: do reliability and pit stops decide results?",
           "Race-day ", "package", lede)
 
@@ -103,7 +108,7 @@ for col, color, name, short in [("mech_rate", RED, "All starters", "ALL"),
                        font={"color": color, "size": 12})
 fig.update_xaxes(showgrid=False, range=[first - 0.5, last + 0.5])
 fig.update_yaxes(tickformat=".0%", range=[0, max(rel[["mech_rate", "top10_rate"]].max().max() * 1.12, 0.05)])
-race_chart(f1.mark_eras(f1.skin(fig, 360), first, last), rel.year, rel.mech_rate, trace=0, height=360, team="Mercedes")
+race_chart(f1.mark_eras(f1.skin(fig, 386), first, last, rows=3), rel.year, rel.mech_rate, trace=0, height=386, team="Mercedes")
 
 # What breaks: the parts behind those retirements, for an era the viewer picks.
 st.markdown('<span class="sector ghost">What breaks</span>', unsafe_allow_html=True)
@@ -156,10 +161,22 @@ else:
         customdata=rest[["team", "year", "stops"]].values,
         hovertemplate="%{customdata[0]} %{customdata[1]}<br>Median stop %{x:.3f} s · P%{y}"
                       "<br>%{customdata[2]} stops<extra></extra>"))
+    # Seasons that land close together at the same position would print their year tags on top of
+    # each other: send neighbours' tags to opposite sides of their dots.
+    spots = {}
+    for _, row in mine.sort_values("median_stop", ascending=False).groupby("position"):  # screen order: axis runs slow → fast
+        prev, flip = None, False
+        for i, x in row.median_stop.items():
+            near = prev is not None and abs(x - prev) < 0.8
+            flip = (not flip) if near else False
+            spots[i] = ("top right" if flip else "top left") if near or flip else "top center"
+            if near and spots.get(last_i) == "top center":
+                spots[last_i] = "top left" if flip else "top right"
+            prev, last_i = x, i
     sc.add_trace(go.Scatter(
         x=mine.median_stop, y=mine.position, mode="markers+text",
         marker={"color": RED, "size": 13, "line": {"color": "#fff", "width": 1.5}},
-        text=mine.year.astype(str).str[-2:].radd("'"), textposition="top center",
+        text=mine.year.astype(str).str[-2:].radd("'"), textposition=[spots[i] for i in mine.index],
         textfont={"color": INK, "size": 10},
         customdata=mine[["team", "year", "stops"]].values,
         hovertemplate="<b>%{customdata[0]} %{customdata[1]}</b><br>Median stop %{x:.3f} s · P%{y}"
@@ -189,6 +206,20 @@ if has_stops:
                      f'<div class="track"><i style="width:{max(v, 0) / top_gain * 100:.1f}%;background:{color}">'
                      f'</i></div><div class="num">+{v:.2f}<small>{n:,} driver-races</small></div></div>')
     st.markdown(f'<div class="duel">{"".join(lanes)}</div>', unsafe_allow_html=True)
+
+    # Why the bar is half a place: what a per-race edge is worth over a season, for a two-car team,
+    # against the gaps between neighbouring chasing-pack teams (current points system, from 2010).
+    pv, gaps = place_value(engine, last), pack_gaps(engine, max(first, 2010), last)
+    if len(gaps) and pv.races:
+        def worth(places):  # season points for a two-car team, and the share of gaps it would close
+            pts = places * int(pv.races) * 2 * pv.points_per_place
+            return pts, (gaps <= pts).mean()
+        edge = pl.loc["Faster", "avg_gained"] - pl.loc["Slower", "avg_gained"]
+        (p_bar, s_bar), (p_edge, s_edge) = worth(0.5), worth(edge)
+        f1.note(f"<br><b style='color:{INK}'>Why half a place?</b> Over a {int(pv.races)}-race season ({last}), "
+                f"half a place per car is about {p_bar:.0f} points, enough to pass the team ahead in "
+                f"{s_bar:.0%} of chasing-pack gaps since {max(first, 2010)}. Faster stops' {edge:+.2f} is about "
+                f"{p_edge:.0f} points, enough {s_edge:.0%} of the time.")
 
     by = q.places_by_season(pl_all, first, last)
     if len(by) > 1:
