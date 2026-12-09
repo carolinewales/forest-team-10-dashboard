@@ -32,6 +32,11 @@ def tie_out(_e):
 
 
 @st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
+def needs(_e, season):
+    return metrics.package_fit(metrics.team_race_profile(_e, season), metrics.team_pit_stops(_e, season, season))
+
+
+@st.cache_data(ttl="1d")  # sandbox: race history is fixed, so keep answers a day (team app keeps 600 s)
 def top3_share(_e, first, last):
     return q.top3_share(_e, first, last)
 
@@ -42,7 +47,7 @@ runs_all = q.top3_runs(st_all)
 
 with st.sidebar:
     st.markdown('<div class="eyebrow">Race control</div>', unsafe_allow_html=True)
-    first, last = st.slider("Seasons", 1958, 2025, (2000, 2025), key="mk_seasons")
+    first, last = f1.seasons(1958, "mk_seasons")
     season = st.selectbox("Chasing-pack season", list(range(2025, 1957, -1)), key="mk_season")
     st.caption("Top 3 = positions 1–3 in the official constructors' championship. "
                "The season picker drives the chasing-pack leaderboard only.")
@@ -157,6 +162,36 @@ else:
                                     "team": "Team",
                                     "points": st.column_config.NumberColumn("Points", format="localized"),
                                     "gap": st.column_config.NumberColumn("Gap to 3rd", format="localized")})
+
+    # ---- Which package each chasing team needs: Saturday and Sunday signals --------
+    fit, field_mech, field_stop = needs(engine, season)
+    fit = pack[["constructor_id", "position", "team"]].merge(fit, on="constructor_id", how="left")
+    fit["points_to"] = [("Both" if q and r else "Qualifying" if q else "Race day" if r else "Neither")
+                        for q, r in zip(fit.qualifying.fillna(False), fit.race_day.fillna(False))]
+    n_q, n_r = int(fit.qualifying.fillna(False).sum()), int(fit.race_day.fillna(False).sum())
+    f1.section("Sector 2 · 4b+  Who needs which package",
+               f"In {season}, {n_q} of {len(fit)} chasing teams point to the qualifying package, {n_r} to race day",
+               f"Qualifying: the team's cars gained places in races on average, so where they started held them back. "
+               f"Race day: the team broke down more often than the field ({pct(field_mech)}). "
+               "Pit stop times are shown for reference: teams differ by fractions of a second, worth little. "
+               "A team can point to both. These are signals for the sales pitch; the call stays Anne's.")
+    st.dataframe(
+        fit[["position", "team", "avg_grid", "avg_finish", "places_gained", "mech_rate", "median_stop", "points_to"]],
+        hide_index=True, width="stretch",
+        column_config={
+            "position": st.column_config.NumberColumn("Position", format="P%d"),
+            "team": "Team",
+            "avg_grid": st.column_config.NumberColumn("Avg start", format="%.1f", help="Average starting place"),
+            "avg_finish": st.column_config.NumberColumn("Avg finish", format="%.1f",
+                                                        help="Average finishing place, cars that finished"),
+            "places_gained": st.column_config.NumberColumn("Places gained", format="%+.2f",
+                                                           help="Average places gained from start to finish"),
+            "mech_rate": st.column_config.NumberColumn("Breakdown rate", format="percent",
+                                                       help="Share of starts ending in a mechanical failure"),
+            "median_stop": st.column_config.NumberColumn("Median stop (s)", format="%.2f",
+                                                         help="The team's typical pit stop, in seconds"),
+            "points_to": st.column_config.TextColumn("Points to", help="Which package the signals point to"),
+        })
 
 # ---- Sector 3 · 4c/4d: dynasties ------------------------------------------------
 if runs.empty:

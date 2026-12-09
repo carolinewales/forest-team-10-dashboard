@@ -46,7 +46,7 @@ rel_all, ts_all, pl_all = reliability(engine), team_stops(engine), places(engine
 
 with st.sidebar:
     st.markdown('<div class="eyebrow">Race control</div>', unsafe_allow_html=True)
-    first, last = st.slider("Seasons", 1994, 2025, (2000, 2025), key="rd_seasons")
+    first, last = f1.seasons(1994, "rd_seasons")
     st.caption("Mechanical = a car part failed. Crashes, punctures, wheel nuts and running out of fuel "
                "don't count. Pit stops longer than twice the race's median are left out.")
 
