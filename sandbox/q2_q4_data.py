@@ -83,6 +83,16 @@ def load_team_stops(engine) -> pd.DataFrame:
     return m.read_sql(engine, TEAM_STOPS_SQL)
 
 
+def pit_wall_summary(team_stops, first, last) -> pd.Series:
+    """3a takeaway: seasons where the champion had a top-3 crew, and the average finish of each half of the crews."""
+    d = _in(team_stops.dropna(subset=["position"]), first, last).copy()
+    d["speed_rank"] = d.groupby("year").median_stop.rank(method="min")
+    fast = d.speed_rank <= d.groupby("year").team.transform("size") / 2
+    champ = d[d.position == 1]
+    return pd.Series({"seasons": len(champ), "champ_top3": int((champ.speed_rank <= 3).sum()),
+                      "fast_pos": d[fast].position.mean(), "slow_pos": d[~fast].position.mean()})
+
+
 def load_places(engine) -> pd.DataFrame:
     return m.read_sql(engine, PLACES_SQL)
 

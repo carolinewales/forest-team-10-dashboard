@@ -51,6 +51,12 @@ def pack_gaps(_e, first, last):
     return metrics.chasing_pack_gaps(_e, first, last).gap
 
 
+def nth(n):
+    """4th, not P4: plain English for viewers new to F1 (same rule as q1_saturday.nth)."""
+    n = round(n)
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
 engine = get_engine()
 rel_all, ts_all, pl_all = reliability(engine), team_stops(engine), places(engine)
 
@@ -158,14 +164,14 @@ else:
     champ = ts[(ts.year == ts.year.max()) & (ts.position == 1)]
     default_team = champ.team.iloc[0] if not champ.empty else ts.team.iloc[0]
     teams = sorted(ts.team.unique())
-    latest = ts[ts.year == ts.year.max()].sort_values("position")
-    c = latest[latest.team == default_team].iloc[0] if default_team in latest.team.values else latest.iloc[0]
+    pw = q.pit_wall_summary(ts, first, last)
     f1.section("Sector 2 · 3a  Pit wall",
-               f"{c.team} had a {c.median_stop:.3f} s median stop in {int(c.year)} and finished P{int(c.position)}",
-               f"One dot per team per season, {max(first, int(ts.year.min()))}–{last}: median pit-lane time "
-               "(whole trip through the pit lane, not just the stationary time) against final championship "
-               "position. Pick a team to light up its seasons. Pit-lane times depend on the circuit and the era "
-               "(refuelling stops before 2010 were longer), so compare dots from the same season.")
+               f"Quick pit stops win titles: {pw.champ_top3:.0f} of {pw.seasons:.0f} champions had a top-3 pit crew"
+               if pw.seasons > 1 else
+               f"In {last} the champion {'had' if pw.champ_top3 else 'did not have'} one of the three fastest pit crews",
+               "Mid-race, cars pull into the pit lane for fresh tyres, and every second there is lost on track. "
+               f"Teams with the faster half of pit crews finished {nth(pw.fast_pos)} on average; the slower half, "
+               f"{nth(pw.slow_pos)}.")
     team = st.selectbox("Team", teams, index=teams.index(default_team), key="rd_team")
     mine = ts[ts.team == team].sort_values("year")
     rest = ts[ts.team != team]
@@ -196,15 +202,11 @@ else:
         customdata=mine[["team", "year", "stops"]].values,
         hovertemplate="<b>%{customdata[0]} %{customdata[1]}</b><br>Median stop %{x:.3f} s · P%{y}"
                       "<br>%{customdata[2]} stops<extra></extra>"))
-    sc.update_xaxes(title="Median pit-lane time (s) · faster →", autorange="reversed")
-    sc.update_yaxes(title="Championship position", autorange="reversed", dtick=1)
+    sc.update_xaxes(title="Typical time in the pit lane per stop (seconds) · faster →", autorange="reversed")
+    sc.update_yaxes(title="Season finish (1 = champion)", autorange="reversed", dtick=1)
     charts.show(f1.skin(sc, 460))
-    f1.legend([(RED, team), (NEUTRAL, "Other teams")], "left-to-right = slower to faster; top = champion")
-
-with st.expander("Watch: the record 1.80-second pit stop, Qatar 2023", icon=":material/play_circle:"):
-    st.video("https://www.youtube.com/watch?v=tRBOiq-Q6_s")
-    st.caption("McLaren services Lando Norris in 1.80s, 2023 Qatar Grand Prix. Video: FORMULA 1 on YouTube "
-               "(embedded). Note: the clip's 1.80s is the stationary time; our chart measures time in the pit lane.")
+    f1.legend([(RED, team), (NEUTRAL, "Other teams")],
+              "each dot = one team's season · top right = fast stops and a high finish", center=True)
 
 # ---- Sector 3 · 3b: the pit stop duel -------------------------------------------
 f1.section("Sector 3 · 3b  Pit stop duel",

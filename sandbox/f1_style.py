@@ -434,9 +434,11 @@ def note(html: str) -> None:
     st.markdown(f'<div class="sec-note">{html}</div>', unsafe_allow_html=True)
 
 
-def legend(items: list[tuple[str, str]], tail: str = "") -> None:
+def legend(items: list[tuple[str, str]], tail: str = "", center: bool = False) -> None:
     dots = "".join(f'<span class="legend-dot" style="background:{c}"></span>{n}' for c, n in items)
-    note(dots + (f" · {tail}" if tail else ""))
+    html = dots + (f" · {tail}" if tail else "")
+    # padding-right: skin()'s plot sits left of centre (70 px right margin vs the y-axis labels), so match its axis title
+    note(f'<div style="text-align:center;padding-right:24px">{html}</div>' if center else html)
 
 
 def skin(fig, height: int):
