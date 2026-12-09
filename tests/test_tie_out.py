@@ -137,5 +137,6 @@ def test_market_chip_names_the_reason_in_each_season_that_differs(engine, year, 
 @pytest.mark.usefixtures("fresh_app_state")
 def test_cover_tie_line_counts_the_teams_that_add_up(engine):
     app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=90).run()
+    app.switch_page(str(ROOT / "sandbox" / "cover.py")).run()
     assert not app.exception
     assert any("10 of 10 teams" in c for c in tie_chips(app))
