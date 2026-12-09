@@ -89,7 +89,7 @@ f1.tower(tiles)
 f1.section("Sector 1 · 2a · 2b  Reliability",
            f"Mechanical retirements fell to {pct(r1.mech_rate)} in {y1}; "
            f"{pct(r1.top10_rate)} for cars starting in the top 10",
-           "Share of starters retiring with a mechanical failure, by season: all starters (red) and "
+           "Share of starters retiring with a mechanical failure, by season: all starters (teal) and"
            "starters from the top 10 (gray). Dotted lines mark rule changes.")
 fig = go.Figure()
 upper = "mech_rate" if r1.mech_rate >= r1.top10_rate else "top10_rate"  # keep the two end labels apart
