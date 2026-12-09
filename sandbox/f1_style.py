@@ -168,6 +168,31 @@ html, body { background: #0E0F13 !important; }
 /* Cover flyby: brighter than the ambient video so it reads as footage, still dimmed behind the cards */
 .bgfx.flyby video { opacity: .5; filter: grayscale(.2) contrast(1.05); }
 .bgfx.flyby .shade { background: linear-gradient(180deg, #0E0F1388 0%, #0E0F13cc 60%, #0E0F13 100%); }
+/* Market slideshow: photos crossfade behind the page (timing set in slideshow()) */
+.bgfx.slides .shade { background: linear-gradient(180deg, #0E0F1355 0%, #0E0F13aa 50%, #0E0F13dd 100%); }
+.bgfx .slide { position: absolute; inset: 0; opacity: 0; display: flex; align-items: flex-end; gap: 2vw;
+  padding: 6vh 3vw 0; box-sizing: border-box; }
+.bgfx .slide img { height: 100%; width: auto; min-width: 0; object-fit: contain; filter: grayscale(.2) contrast(1.05); }
+/* each photo fades out at its inner and top edges, so no straight line shows where it ends */
+.bgfx .slide.right { justify-content: flex-end; }
+.bgfx .slide.right img { -webkit-mask-image: linear-gradient(to right, transparent, #000 35%), linear-gradient(to bottom, transparent, #000 18%);
+  mask-image: linear-gradient(to right, transparent, #000 35%), linear-gradient(to bottom, transparent, #000 18%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.bgfx .slide.right img + img { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%);
+  mask-image: linear-gradient(to bottom, transparent, #000 18%); }  /* the second of a pair keeps its inner edge */
+/* shortcut: clears the default 300px sidebar; a collapsed sidebar just leaves a wider margin */
+.bgfx .slide.left { justify-content: flex-start; padding-left: calc(300px + 3vw); }
+.bgfx .slide.left img { -webkit-mask-image: linear-gradient(to left, transparent, #000 35%), linear-gradient(to bottom, transparent, #000 18%);
+  mask-image: linear-gradient(to left, transparent, #000 35%), linear-gradient(to bottom, transparent, #000 18%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+/* the chasing pack: cars in a row, nose to tail, each photo softened to an oval so the row reads as one */
+.bgfx .slide.row { align-items: center; justify-content: center; gap: 0; padding: 0 2vw 0 calc(300px + 2vw); }
+.bgfx .slide.row img { height: auto; width: calc(100% / 3);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 45%, transparent 72%); mask-image: radial-gradient(ellipse at center, #000 45%, transparent 72%); }
+.bgfx .slide.full { padding: 0; }
+.bgfx .slide.full img { width: 100%; object-fit: cover; }
+.photo-credits { font-size: .68rem; color: MUTED; margin-top: 8px; }
+.photo-credits a { color: MUTED; }
 /* Cover verdict: one line summing the evidence tags */
 .verdict { margin: 18px 0 6px; padding: 14px 18px; background: CARD; border: 1px solid GRID;
   border-left: 5px solid RED; border-radius: 4px 10px 10px 4px; font-size: 1.1rem; font-weight: 600; color: INK; }
@@ -232,6 +257,7 @@ html, body { background: #0E0F13 !important; }
   .lights i { background: RED; }
   .lights-wrap .go, .tile, .title, .row { opacity: 1; }
   .bgfx video, .bgfx .streak { display: none; }
+  .bgfx .slide:first-of-type { opacity: .55; }  /* no slideshow: the first photo stays */
 }
 </style>
 """
@@ -243,8 +269,59 @@ FLYBY = "https://upload.wikimedia.org/wikipedia/commons/1/1e/2021_Russian_Grand_
 FLYBY_PAGE = "https://commons.wikimedia.org/wiki/File:2021_Russian_Grand_Prix_-_start_for_warm-up.webm"
 
 
-def setup(flyby: bool = False) -> None:
-    """Page CSS plus the background layer; flyby=True plays the Commons flyby clip once, for the cover."""
+# Market background slideshow. Copies live in static/market (Streamlit's static folder) so a full room
+# never waits on Wikimedia; each is credited on the page as its licence asks. (file, short name, credit, source)
+COMMONS = "https://commons.wikimedia.org/wiki/File:"
+SLIDES = [
+    # Not openly licensed (these two): the team chose them for this class project; credited with their source.
+    ("hamilton-trophy-turkey-2020.jpg", "Hamilton with the trophy, Turkey 2020",
+     "via Reddit, photographer unknown; used for a class project", "https://i.redd.it/q63jb5ba6hz51.jpg"),
+    ("verstappen-trophy-abu-dhabi-2021.jpg", "Verstappen with the trophy, Abu Dhabi 2021",
+     "via Pinterest, photographer unknown; used for a class project",
+     "https://i.pinimg.com/originals/f1/07/c9/f107c975eaccf8bc74007b6194b5851b.jpg"),
+    # Openly licensed, from Wikimedia Commons: three chasing-pack cars (one series, same corner) and the buyers.
+    ("pack-alpine-austria-2023.jpg", "Alpine, Austria 2023", "Lukas Raich, CC BY-SA 4.0",
+     COMMONS + "FIA_F1_Austria_2023_Nr._10_(1).jpg"),
+    ("pack-williams-austria-2023.jpg", "Williams, Austria 2023", "Lukas Raich, CC BY-SA 4.0",
+     COMMONS + "FIA_F1_Austria_2023_Nr._23_(1).jpg"),
+    ("pack-haas-austria-2023.jpg", "Haas, Austria 2023", "Lukas Raich, CC BY-SA 4.0",
+     COMMONS + "FIA_F1_Austria_2023_Nr._20_(1).jpg"),
+    ("pit-wall-engineers-singapore-2010.jpg", "Engineers on the pit wall, Singapore 2010", "LG Electronics, CC BY 2.0",
+     COMMONS + "Red_Bull_team_on_the_pit_lane_wall_-_2010_Singapore_Grand_Prix.jpeg"),
+]
+# The show, in order: one slide per entry, (where it sits, the photos on it). Each photo is credited from SLIDES.
+SHOW = [
+    ("right", ["hamilton-trophy-turkey-2020.jpg"]),
+    ("left", ["verstappen-trophy-abu-dhabi-2021.jpg"]),
+    ("row", ["pack-alpine-austria-2023.jpg", "pack-williams-austria-2023.jpg", "pack-haas-austria-2023.jpg"]),  # the chasing pack, in 2023 order
+    ("full", ["pit-wall-engineers-singapore-2010.jpg"]),
+]
+SLIDE_SECONDS = 8
+
+
+def slideshow() -> str:
+    """The SHOW as background slides, one every SLIDE_SECONDS, each eased into the next with no dark gap, looping."""
+    n, slot = len(SHOW), 100 / len(SHOW)
+    fade = slot * 0.35  # long, overlapping crossfades: the next slide is half in before this one is half out
+    keyframes = (f"@keyframes slide {{ 0% {{opacity:0}} {fade:.2f}% {{opacity:.55}} {slot:.2f}% {{opacity:.55}} "
+                 f"{slot + fade:.2f}% {{opacity:0}} 100% {{opacity:0}} }}"
+                 f".bgfx .slide {{ animation: slide {n * SLIDE_SECONDS}s ease-in-out infinite both; }}")
+    slides = "".join(f'<div class="slide {where}" style="animation-delay:{k * SLIDE_SECONDS}s">'
+                     + "".join(f'<img src="app/static/market/{f}" alt="">' for f in files) + "</div>"
+                     for k, (where, files) in enumerate(SHOW))
+    return f"<style>{keyframes}</style>{slides}"
+
+
+def slide_credits() -> None:
+    """One small line crediting every background photo, linked to its Commons page."""
+    links = " · ".join(f'<a href="{page}" target="_blank">{name}</a> ({credit})' for _, name, credit, page in SLIDES)
+    st.markdown(f'<div class="photo-credits">Background photos: {links}</div>',
+                unsafe_allow_html=True)
+
+
+def setup(flyby: bool = False, slides: bool = False) -> None:
+    """Page CSS plus the background layer; flyby=True plays the Commons flyby clip once, for the cover;
+    slides=True runs the photo slideshow, for the Market page."""
     css = CSS
     for name, value in [("FONT", FONT), ("GREEN", GREEN), ("RED", RED), ("AMBER", AMBER), ("INK", INK), ("MUTED", MUTED),
                         ("GRID", GRID), ("CARD", CARD), ("NEUTRAL", NEUTRAL)]:
@@ -252,8 +329,9 @@ def setup(flyby: bool = False) -> None:
     streaks = "".join(f'<span class="streak" style="top:{t}%;animation-duration:{d}s;animation-delay:{w}s">'
                       "</span>" for t, d, w in STREAKS)
     video = f'<video autoplay muted playsinline preload="auto" src="{FLYBY}"></video>' if flyby else ""
+    show = slideshow() if slides else ""
     st.markdown(css, unsafe_allow_html=True)
-    st.markdown(f'<div class="bgfx{" flyby" if flyby else ""}">{video}<div class="shade"></div>{streaks}</div>',
+    st.markdown(f'<div class="bgfx{" flyby" if flyby else ""}{" slides" if slides else ""}">{video}{show}<div class="shade"></div>{streaks}</div>',
                 unsafe_allow_html=True)
 
 

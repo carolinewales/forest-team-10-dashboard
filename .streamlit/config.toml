@@ -7,3 +7,7 @@ backgroundColor = "#0E0F13"
 secondaryBackgroundColor = "#16181E"
 textColor = "#F2F3F5"
 font = "sans serif"
+
+[server]
+# Serves static/ (the Market slideshow photos) at app/static/.
+enableStaticServing = true
