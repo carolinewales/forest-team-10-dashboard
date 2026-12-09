@@ -14,14 +14,14 @@ top three, is the market. Her one firm rule: every points figure must match the 
 championship standings.
 
 The dashboard answers from Formula 1 race results since 1950 in the [`gridline` database](https://datalake.databasevoyager.com/gridline/), seasons 2000–2025
-unless a page says otherwise. It does not make the call; it lays out the evidence for each side.
+unless a page says otherwise. It lays out the evidence for each side and recommends the package the numbers favour: today, the qualifying package. Anne makes the call.
 
 ## What's in the app
 
 | Page | What it shows |
 |---|---|
-| **The call** | Both packages head to head: three numbers for each side, the evidence so far, and who buys it |
-| **Anne's brief** | Anne's email that started the project, word for word |
+| **Anne's brief** | The opening page: Anne's email that started the project, word for word |
+| **The call** | Both packages head to head: three numbers for each side, the evidence so far, our recommendation, and who buys it |
 | **Qualifying package** | Pole-win share by season, where each grid slot tends to finish, and how often the back of the grid scores or reaches the podium |
 | **Race-day package** | Mechanical retirement rates, for all starters and for the top 10, and what faster pit stops are worth in places gained |
 | **Market** | The top 3's share of points and wins, the chasing pack for any season, and how long teams stay in the top 3 |
@@ -68,7 +68,7 @@ the full suite on GitHub, and every merge to `main` redeploys the live app.
 | Path | What it is |
 |---|---|
 | `streamlit_app.py` | Where the app opens: runs the pages in `sandbox/` (the live app) |
-| `sandbox/` | The pages: The call, Anne's brief, Qualifying package, Race-day package, Market |
+| `sandbox/` | The pages: Anne's brief, The call, Qualifying package, Race-day package, Market |
 | `team_app.py` | The team's first screens (Saturday, Race day, Market), kept and tested (`streamlit run team_app.py`) |
 | `dashboard/db.py` | Every connection setting, and why |
 | `dashboard/metrics.py` | One function per figure on screen |
