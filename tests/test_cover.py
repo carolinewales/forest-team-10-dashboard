@@ -80,3 +80,16 @@ def test_the_call_says_plainly_which_package_to_build():
     assert "build the Qualifying package" in calls[0]
     assert "3 of 3 of its numbers back it" in calls[0] and "Race-day package: 0 of 3" in calls[0]
     assert "5 of " in calls[0] and "(against 4)" in calls[0]  # likely buyers, as in Who buys it
+
+
+def test_pole_win_average_is_one_figure_on_every_page():
+    """Review, 8 Dec: The call said 51.4% and the Qualifying page 51.7% for the same thing."""
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=90).run()
+    app.switch_page(str(ROOT / "sandbox" / "cover.py")).run()
+    assert not app.exception
+    assert any("average 51.4%" in m.value for m in app.markdown)
+    app.switch_page(str(ROOT / "sandbox" / "q1_saturday.py")).run()
+    assert not app.exception
+    text = " ".join(m.value for m in app.markdown) + " ".join(c.value for c in app.caption)
+    assert "the car starting first won 51.4%" in text and "Average over 2000–2025: 51.4%" in text
+    assert "51.7%" not in text
