@@ -344,6 +344,48 @@ def chasing_pack(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
     )
 
 
+def team_race_profile(engine: sqlalchemy.Engine, season: int) -> pd.DataFrame:
+    """Each team's Saturday and Sunday in one season: where its cars started and finished, and how often they broke.
+
+    For the Market page's "which package each chasing team needs". Starters exclude DNS, DNQ, DNP and EX
+    (as in mechanical_rates); places gained is grid minus finish over classified finishers with a grid slot
+    (as in places_gained_by_stop_speed); mechanical uses MECHANICAL.
+    Columns: constructor_id, starters, avg_grid, avg_finish (classified finishers), places_gained, mech, mech_rate.
+    """
+    df = read_sql(engine, """
+        SELECT rr.constructor_id,
+               COUNT(*) AS starters,
+               AVG(rr.grid_position_number) FILTER (WHERE rr.grid_position_number > 0)::float AS avg_grid,
+               AVG(rr.position_number)::float AS avg_finish,
+               AVG(rr.grid_position_number - rr.position_number)
+                   FILTER (WHERE rr.position_number IS NOT NULL AND rr.grid_position_number > 0)::float
+                   AS places_gained,
+               COUNT(*) FILTER (WHERE rr.reason_retired = ANY(:mech)) AS mech
+        FROM race_result rr JOIN race r ON r.id = rr.race_id
+        WHERE rr.position_text NOT IN ('DNS', 'DNQ', 'DNP', 'EX') AND r.year = :y
+        GROUP BY 1
+    """, {"mech": MECHANICAL, "y": season})
+    df["mech_rate"] = df["mech"] / df["starters"]
+    return df
+
+
+def package_fit(profile: pd.DataFrame, stops: pd.DataFrame) -> tuple[pd.DataFrame, float, float]:
+    """Which package each team's season points to, by a stated rule (the call stays Anne's).
+
+    Qualifying: the team's cars gained places in races on average, so their Sunday beats their Saturday and
+    starting position holds them back. Race day: the team broke down more often than the field. Pit stop time
+    is shown but does not decide: teams' median stops differ by fractions of a second, worth little on Sunday.
+    Returns the profile with median_stop (team_pit_stops; none before 1994), qualifying and race_day added,
+    the field's mechanical rate, and the typical team's median stop in seconds (NaN without pit stop data).
+    """
+    df = profile.merge(stops[["constructor_id", "median_stop"]], on="constructor_id", how="left")
+    field_mech = df["mech"].sum() / df["starters"].sum()
+    field_stop = stops["median_stop"].median()
+    df["qualifying"] = df["places_gained"] > 0
+    df["race_day"] = df["mech_rate"] > field_mech
+    return df, field_mech, field_stop
+
+
 # The spec's history ends here: the database also holds a later season (2026), left out on purpose.
 HISTORY_LAST_SEASON = 2025
 
@@ -400,4 +442,56 @@ def top3_run_summary(engine: sqlalchemy.Engine, first: int, last: int) -> pd.Dat
         WHERE first_season <= :last AND last_season >= :first
         """,
         {"first": first, "last": last, "history_end": HISTORY_LAST_SEASON},
+    )
+
+
+NOTE_2007 = ("2007: McLaren won 8 of 17 races but was excluded from the championship, "
+             "so its wins are not in the top-3 share.")
+
+# Hand-written: why a season's official points differ from the race-by-race sum, for every team
+# that differs since 2000. The database records the gap, not the reason. Tests pin each gap's size.
+TIE_OUT_REASONS = {
+    (2000, "mclaren"): "points deducted (10)",
+    (2007, "mclaren"): NOTE_2007,
+    (2018, "force-india"): ("changed owners mid-season, so the official table splits it in two: 52 points for "
+                            "Racing Point Force India and 0 for the excluded original team, whose 59 race points "
+                            "before the change do not count"),
+    (2020, "racing-point"): "points deducted (15)",
+}
+
+
+def points_tie_out(engine: sqlalchemy.Engine, first: int, last: int) -> pd.DataFrame:
+    """Each team's official season points against its race-by-race points, one row per team per season.
+
+    Race-by-race points are race_result plus sprint_race_result points. A team with several
+    standings rows in a season (one per engine supplier before 1986, or the two 2018 Force India
+    entries) is added up as one team. difference = race_points - official; 0 means it ties out.
+    Columns: year, constructor_id, team, official, race_points, difference.
+    """
+    return read_sql(
+        engine,
+        """
+        WITH official AS (
+            SELECT year, constructor_id, SUM(points) AS official
+            FROM season_constructor_standing
+            WHERE year BETWEEN :a AND :b
+            GROUP BY year, constructor_id
+        ), races AS (
+            SELECT r.year, x.constructor_id, SUM(x.points) AS race_points
+            FROM (SELECT race_id, constructor_id, points FROM race_result
+                  UNION ALL
+                  SELECT race_id, constructor_id, points FROM sprint_race_result) x
+            JOIN race r ON r.id = x.race_id
+            WHERE r.year BETWEEN :a AND :b
+            GROUP BY r.year, x.constructor_id
+        )
+        SELECT o.year, o.constructor_id, c.name AS team, o.official,
+               COALESCE(p.race_points, 0) AS race_points,
+               COALESCE(p.race_points, 0) - o.official AS difference
+        FROM official o
+        LEFT JOIN races p ON p.year = o.year AND p.constructor_id = o.constructor_id
+        JOIN constructor c ON c.id = o.constructor_id
+        ORDER BY o.year, o.official DESC
+        """,
+        {"a": first, "b": last},
     )

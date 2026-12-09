@@ -93,10 +93,6 @@ div.lede b { color: RED; font-weight: 800; }
 .duel .num small { font-size: .8rem; color: MUTED; font-style: normal; display: block; font-weight: 600; }
 
 /* Cover: head-to-head package cards */
-.countdown { display: inline-flex; align-items: baseline; gap: 8px; background: #000; border: 1px solid GRID;
-  border-radius: 6px; padding: 6px 14px; margin: 0 0 18px; }
-.countdown b { color: RED; font-size: 1.6rem; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; }
-.countdown span { color: MUTED; letter-spacing: .16em; font-size: .75rem; font-weight: 700; text-transform: uppercase; }
 .h2h { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 0; align-items: stretch; margin-top: 6px; }
 .pkg { background: CARD; border: 1px solid GRID; border-radius: 12px; padding: 18px 20px 10px;
   position: relative; overflow: hidden; animation: fromleft .7s cubic-bezier(.2,.9,.2,1) both .3s; }
@@ -107,14 +103,12 @@ div.lede b { color: RED; font-weight: 800; }
 .pkg .name { font-weight: 900; font-style: italic; font-size: 1.9rem; text-transform: uppercase; line-height: 1.05;
   margin: 2px 0 4px; }
 .pkg .camp { color: MUTED; font-size: .92rem; margin-bottom: 10px; }
-.ev { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; padding: 10px 0;
-  border-top: 1px solid GRID; }
+.ev { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; padding: 14px 0;
+  border-top: 1px solid GRID; cursor: default; }
 .ev .big { font-size: 1.9rem; font-weight: 900; font-style: italic; line-height: 1; }
-.ev .txt { font-size: .95rem; color: INK; }
-.ev .tag { display: inline-block; margin-top: 4px; font-size: .68rem; font-weight: 700; letter-spacing: .14em;
-  padding: 1px 7px; border-radius: 3px; }
-.ev .tag.up { color: #0E0F13; background: GREEN; }
-.ev .tag.down { color: #0E0F13; background: AMBER; }
+.ev .big small { font-size: .8rem; font-weight: 700; font-style: normal; color: MUTED; margin-left: 3px; }
+.ev .lab2 { font-size: 1rem; font-weight: 700; color: INK; }
+.ev .det { font-size: .82rem; color: MUTED; line-height: 1.35; margin-top: 3px; }
 .vs { display: flex; align-items: center; justify-content: center; }
 .vs b { width: 52px; height: 52px; border-radius: 50%; background: RED; color: #fff; display: flex;
   align-items: center; justify-content: center; font-weight: 900; font-style: italic; font-size: 1.1rem;
@@ -129,9 +123,21 @@ div.lede b { color: RED; font-weight: 800; }
   letter-spacing: .05em; text-transform: uppercase; }
 .chip.top { color: MUTED; }
 .chip.pack { border-color: RED; color: INK; background: RED1a; }
+/* Cover evidence links: on the cards' grid, each flush with its card's left edge */
+.st-key-evidence_links { display: grid !important; grid-template-columns: 1fr 64px 1fr; gap: 0 !important; }
+.st-key-evidence_links > div:nth-child(2) { grid-column: 3; }
+.st-key-evidence_links a { padding-left: 0 !important; }
+/* Cover source row: the brief link's text ends exactly at the cards' right edge */
+.st-key-source_row a { padding-right: 0 !important; }
+/* ...and the source line never runs past the left card (cards: 1fr 64px 1fr), wrapping on narrow screens */
+.st-key-source_row > [data-testid="stElementContainer"]:first-child { max-width: calc(50% - 32px); }
+.tile .hint { cursor: help; opacity: .65; font-size: .8rem; letter-spacing: 0; }
 .tie { display: inline-flex; gap: 10px; align-items: center; color: GREEN; font-weight: 700; font-size: .9rem;
   border: 1px solid #2BD96B55; background: #2BD96B12; border-radius: 6px; padding: 6px 12px; margin-top: 12px; }
 .tie span { color: MUTED; font-weight: 600; }
+.tie.warn { color: AMBER; border-color: #FFB80055; background: #FFB80012; }
+.tie.warn span { color: #C9CED6; }
+.tie { flex-wrap: wrap; letter-spacing: .04em; }
 
 /* ---- Motion ---- */
 html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"],
@@ -153,6 +159,19 @@ html, body { background: #0E0F13 !important; }
 .verdict span { display: block; color: RED; font-size: .72rem; font-weight: 700; letter-spacing: .2em;
   text-transform: uppercase; margin-bottom: 4px; }
 .verdict b { color: RED; font-weight: 800; }
+.verdict .vgrid { display: grid; grid-template-columns: 1fr 64px 1fr; margin-top: 8px; }
+.verdict .vgrid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 8px; }
+.verdict .vname { color: INK; font-weight: 800; font-style: italic; text-transform: uppercase; font-size: .95rem; }
+.verdict .vscore b { font-size: 2.2rem; font-weight: 900; font-style: italic; line-height: 1.1; }
+.verdict .vscore small { color: MUTED; font-size: .95rem; font-weight: 700; margin-left: 6px; }
+.verdict .vsub { color: MUTED; font-size: .85rem; }
+.verdict .vside .chips { margin-top: 10px; }
+.verdict .vfoot { margin-top: 14px; padding-top: 12px; border-top: 1px solid GRID; }
+.verdict .mini .lab { color: MUTED; font-size: .7rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.verdict .mini .val { font-size: 1.5rem; font-weight: 900; font-style: italic; line-height: 1.2; }
+.verdict .mini .val small { color: MUTED; font-size: .85rem; font-weight: 700; font-style: normal; margin-left: 4px; }
+.verdict .mini .sub { color: MUTED; font-size: .8rem; font-weight: 500; }
+.verdict .vcall { color: MUTED; font-size: .85rem; margin-top: 12px; padding-top: 10px; border-top: 1px solid GRID; }
 /* Photo banner at the top of each screen */
 .banner { position: relative; height: 200px; margin: 0 0 14px; border-radius: 12px; overflow: hidden;
   border: 1px solid GRID; }
@@ -246,6 +265,39 @@ def header(eyebrow: str, left: str, right: str, lede: str) -> None:
 <div class="lede">{lede}</div>""", unsafe_allow_html=True)
 
 
+# Plain-English help for each tile, matched on the start of its label (longest first), shown on hover.
+TILE_HELP = [
+    ("Won from 1st on the grid", "Share of races won by the car that started at the front of the grid."),
+    ("Points from 11th or lower", "Share of cars that started 11th or further back and still finished in the top 10, "
+                         "which score points."),
+    ("Podium from 11th or lower", "Share of cars that started 11th or further back and still finished in the top 3."),
+    ("Win from ", "Chance of winning from this starting place, over the chosen seasons."),
+    ("Podium from ", "Chance of a top-3 finish from this starting place."),
+    ("Points from ", "Chance of a top-10 finish, which scores points, from this starting place."),
+    ("Did not finish from ", "Share of cars from this starting place that did not reach the finish "
+                              "(a breakdown, a crash and the like)."),
+    ("Comebacks", "Races where a car started this far back and still got the chosen result."),
+    ("Starts from ", "How many times a car started from this place or further back."),
+    ("Comeback rate", "Comebacks divided by starts: how often a car from this far back got the chosen result."),
+    ("Mechanical retirements", "Share of cars that stopped because a part failed (engine, gearbox and the like). "
+                               "Crashes do not count."),
+    ("Top-10 starters, mechanical", "The same breakdown rate, for cars that started in the top 10 only."),
+    ("Places gained, faster stoppers", "Average places a driver gained in the race when their pit stops were "
+                                       "faster than that race's median, against drivers whose stops were slower."),
+    ("Top-3 share of points", "Share of all championship points won by that season's three best teams."),
+    ("Top-3 share of wins", "Share of all races won by that season's three best teams."),
+    ("Median top-3 run", "How many seasons in a row a team typically stays in the top 3."),
+    ("Longest top-3 run", "The longest unbroken streak of seasons a team spent in the top 3."),
+    ("Teams in the pack", "Teams that finished 4th or lower: the market Anne's theory points to."),
+    ("Pack's share of points", "Share of all points that went to the teams 4th or lower."),
+    ("Closest gap to P3", "Points between the best chasing team and the team in 3rd."),
+]
+
+
+def tile_help(label: str) -> str:
+    return next((text for start, text in TILE_HELP if label.startswith(start)), "")
+
+
 def tower(tiles: list[dict]) -> None:
     """Timing-tower tiles. Each: label, value (text), optional delta (fraction or number),
     delta_unit ("pts" for percentage points by default), versus, good ("up" or "down")."""
@@ -259,7 +311,10 @@ def tower(tiles: list[dict]) -> None:
             amount = f"{abs(d) * 100:.1f} pts" if unit == "pts" else f"{abs(d):.2f}{unit}"
             delta = (f'<div class="del" style="color:{GREEN if good else AMBER}">'
                      f'{"▲" if up else "▼"} {amount} {t.get("versus", "")}</div>')
-        html.append(f'<div class="tile" style="--d:{0.35 + 0.15 * k:.2f}s"><div class="lab">{t["label"]}</div>'
+        tip = t.get("help") or tile_help(t["label"])
+        hint = f' <span class="hint" title="{tip}">ⓘ</span>' if tip else ""
+        html.append(f'<div class="tile" style="--d:{0.35 + 0.15 * k:.2f}s" title="{tip}">'
+                    f'<div class="lab">{t["label"]}{hint}</div>'
                     f'<div class="val">{t["value"]}</div>{delta}</div>')
     st.markdown(f'<div class="tower" style="grid-template-columns:repeat({len(tiles)},1fr)">'
                 + "".join(html) + "</div>", unsafe_allow_html=True)
@@ -269,6 +324,28 @@ def section(tag: str, title: str, note: str, ghost: bool = False) -> None:
     st.markdown(f'<div class="kerb"></div><span class="sector{" ghost" if ghost else ""}">{tag}</span>'
                 f'<div class="sec-title">{title}</div><div class="sec-note">{note}</div>',
                 unsafe_allow_html=True)
+
+
+def seasons(first_allowed: int, key: str) -> tuple[int, int]:
+    """The Seasons slider, one range for the whole app: every page opens on the range last chosen on any page.
+
+    A page whose data starts later (pit stops: 1994) shows the range from its first season and leaves the
+    shared range as it was, so the other pages keep the earlier years.
+    """
+    shared = st.session_state.setdefault("seasons", (2000, 2025))
+    st.session_state[key] = tuple(min(max(year, first_allowed), 2025) for year in shared)
+
+    def keep():
+        st.session_state["seasons"] = st.session_state[key]
+
+    return st.slider("Seasons", first_allowed, 2025, key=key, on_change=keep,
+                     help="One range for every page: change it here and the other pages follow.")
+
+
+def tie(label: str, detail: str, warn: bool = False) -> None:
+    """A small tie-out chip: green when the points add up race by race, amber (with the reason) when not."""
+    cls = "tie warn" if warn else "tie"
+    st.markdown(f'<div class="{cls}">✓ {label} <span>{detail}</span></div>', unsafe_allow_html=True)
 
 
 def note(html: str) -> None:
