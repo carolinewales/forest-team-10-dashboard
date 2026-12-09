@@ -28,6 +28,21 @@ h1, h2, h3, h4 { font-family: FONT !important; letter-spacing: -0.01em; }
 [data-testid="stSidebar"] > div { background: #16181Ef2 !important; }
 [data-testid="stSidebarNav"] a span { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; }
 [data-testid="stSidebarNav"] a[aria-current="page"] { background: RED22; border-left: 3px solid RED; }
+/* sliders: thicker track, white handle ringed in the accent (glow only on hover or focus), value in a quiet dark chip */
+[data-testid="stSlider"] label p { font-weight: 600; }
+[data-testid="stSlider"] [role="group"] { margin-top: 12px; }
+[data-testid="stSlider"] [role="group"] > div > div:first-child { height: 6px; border-radius: 3px; }
+[data-testid="stSlider"] div:has(> [data-testid="stSliderThumbValue"]) { width: 18px; height: 18px;
+  background: INK; border: 3px solid RED; box-shadow: 0 2px 6px #0008;
+  transition: scale .12s, box-shadow .12s; }
+[data-testid="stSlider"] div:has(> [data-testid="stSliderThumbValue"]):hover,
+[data-testid="stSlider"] div:has(> [data-testid="stSliderThumbValue"]):focus-within {
+  scale: 1.15; box-shadow: 0 0 0 6px RED44, 0 2px 8px #000a; }
+[data-testid="stSliderThumbValue"] { background: CARD; border: 1px solid #3A3F49; border-radius: 3px; padding: 0 7px;
+  white-space: nowrap; translate: 0 -6px; }
+[data-testid="stSliderThumbValue"] p { color: INK; font-family: FONT; font-weight: 700;
+  font-size: .8rem; line-height: 20px; margin: 0; }
+[data-testid="stSliderTickBar"] p { color: MUTED; font-size: .72rem; font-weight: 600; letter-spacing: .06em; }
 .checker { height: 10px; margin: 0 0 18px; opacity: .85;
   background: repeating-conic-gradient(INK 0 25%, #0E0F13 0 50%) 0 0 / 10px 10px; }
 .hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
