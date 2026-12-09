@@ -110,8 +110,23 @@ fig.update_xaxes(showgrid=False, range=[first - 0.5, last + 0.5])
 fig.update_yaxes(tickformat=".0%", range=[0, max(rel[["mech_rate", "top10_rate"]].max().max() * 1.12, 0.05)])
 race_chart(f1.mark_eras(f1.skin(fig, 386), first, last, rows=3), rel.year, rel.mech_rate, trace=0, height=386, team="Mercedes")
 
-# What breaks: the parts behind those retirements, for an era the viewer picks.
-st.markdown('<span class="sector ghost">What breaks</span>', unsafe_allow_html=True)
+# What breaks: the parts behind those retirements, for an era the viewer picks. When the seasons span 2014,
+# the headline compares the two eras, so the chart answers Anne: is breaking down still a big problem?
+if first < 2014 <= last:
+    pre, post = causes(engine, first, 2013), causes(engine, 2014, last)
+    n_pre, n_post = pre.n.sum() / (2014 - first), post.n.sum() / (last - 2013)
+    t_pre, t_post = pre.iloc[0], post.iloc[0]
+    s_pre, s_post = t_pre.n / pre.n.sum(), t_post.n / post.n.sum()
+    runner = post.iloc[1]
+    f1.section("What breaks", f"Breakdowns are rarer and spread out: {n_pre:.0f} a season before 2014, "
+                              f"{n_post:.0f} a season since",
+               f"Before 2014, {t_pre.cause.lower()} failures caused {pct(s_pre)} of mechanical retirements. Since "
+               f"2014 the top cause {'is still ' + t_post.cause.lower() + ', but' if t_post.cause == t_pre.cause else 'is ' + t_post.cause.lower() + ','} "
+               f"at just {pct(s_post)}, close to {runner.cause.lower()} ({pct(runner.n / post.n.sum())}): "
+               "no single weak part is left to fix. "
+               "Pick an era to see its ten most common causes.", ghost=True)
+else:
+    st.markdown('<span class="sector ghost">What breaks</span>', unsafe_allow_html=True)
 eras = {f"All · {period}": (first, last)}
 if first < 2014 <= last:
     eras[f"Before hybrid · {first}–2013"] = (first, 2013)
