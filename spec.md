@@ -66,6 +66,7 @@
 | Gap to 3rd (4b) | 3rd-placed team's `points` − the team's `points` | one row per team in 4th or lower, for one chosen season | one season (default 2025) | `season_constructor_standing.year, constructor_id, position_number, points` |
 | Top-3 run (4c) | each unbroken run of consecutive seasons a team finished in the top 3: first season, last season, length; "ongoing" if the last season is 2025 | one row per run | runs computed over the full history (1958–2025); shown if they overlap the chosen seasons | `season_constructor_standing.year, constructor_id, position_number` |
 | Run length summary (4d) | median and maximum of top-3 run lengths | one row for the chosen seasons | runs that overlap the chosen seasons | derived from top-3 runs (4c) |
+| Who needs which package (4b+, added in Make it yours; approved by Brian Mejia-Lopez, Spec Lead) | for each chasing-pack team: average `grid_position_number` (starters with a grid slot), average `position_number` (classified finishers), places gained (as in 3b), mechanical retirement rate (as in 2a), median counted stop (as in 3a). Points to **qualifying** when places gained > 0; to **race day** when the team's mechanical rate is above the whole field's that season; both or neither possible. Stop time is shown, not used | one row per team in 4th or lower, for one chosen season | one season (the chasing-pack season) | `race_result`, `race.year`, `pit_stop` (1994 on) |
 
 ## Data sources
 
