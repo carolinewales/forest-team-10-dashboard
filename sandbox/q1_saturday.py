@@ -137,7 +137,8 @@ if track_tiles:
 # ---- Sector 2 · 1b ------------------------------------------------------------
 w20 = s.loc[20, "win_rate"]
 f1.section("Every starting place",
-           f"Over {period}, the car starting first won {pct(s.loc[1, 'win_rate'])}; from 20th, "
+           # The season average, as in the Starting first caption and on The call (one figure everywhere).
+           f"Over {period}, the car starting first won {pct(pw.rate.mean())}; from 20th, "
            + ("never." if w20 == 0 else f"{pct(w20)}."),
            f"Where cars from each starting place finished, {period}. Brighter = more likely. "
            "“21+” = finished past 20th; “Out” = did not finish (retired or disqualified).")
