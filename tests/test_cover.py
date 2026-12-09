@@ -10,14 +10,26 @@ pytestmark = pytest.mark.usefixtures("fresh_app_state")
 BRIEF = (ROOT / "briefs" / "stakeholder-email.md").read_text(encoding="utf-8")
 
 
-def test_cover_shows_database_name_and_a_link_to_annes_brief():
-    # The full app opens on the cover (its page links need the app's navigation).
+def the_call():
+    """The full app (its page links need the app's navigation), switched to The call page."""
     app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    return app.switch_page(str(ROOT / "sandbox" / "cover.py")).run()
+
+
+def test_app_opens_on_annes_brief_word_for_word():
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    assert not app.exception
+    assert [m.value for m in app.markdown if m.value == BRIEF] == [BRIEF]
+    assert any("gridline" in m.value for m in app.markdown)  # the database's name, in the header
+
+
+def test_cover_shows_database_name_and_a_link_to_annes_brief():
+    app = the_call()
     assert not app.exception
 
     assert any("gridline" in c.value for c in app.caption)  # the database's name
     links = [link for link in app.get("page_link") if link.proto.label == "Anne's brief →"]
-    assert len(links) == 1 and links[0].proto.page.endswith("brief")
+    assert len(links) == 1 and links[0].proto.page == ""  # "" is the opening page, which is the brief
     assert all("brief" not in e.label.lower() for e in app.expander)  # the brief itself is no longer on the cover
     assert all(m.value != BRIEF for m in app.markdown)
 
@@ -35,7 +47,7 @@ def test_cover_median_run_uses_the_seasons_format_that_keeps_the_half(engine):
     runs = metrics.top3_runs(engine, 2000, 2025)  # the cover's seasons
     want = "<small>".join(charts.fmt(runs["length"].median(), "seasons").split(" ")) + "</small>"
     assert charts.fmt(2.5, "seasons") == "2.5 seasons"  # the format keeps a half
-    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    app = the_call()
     assert not app.exception
     tiles = [m.value for m in app.markdown if "Typical top-3 stay" in m.value]
     assert len(tiles) == 1 and f'<div class="val">{want}</div>' in tiles[0]
@@ -54,5 +66,5 @@ def test_cover_opens_after_a_deploy_left_old_code_in_memory(monkeypatch):
     stale.__file__ = str(ROOT / "dashboard" / "metrics.py")
     monkeypatch.setitem(sys.modules, "dashboard.metrics", stale)
     monkeypatch.setattr(dashboard, "metrics", stale, raising=False)
-    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    app = the_call()
     assert not app.exception, app.exception

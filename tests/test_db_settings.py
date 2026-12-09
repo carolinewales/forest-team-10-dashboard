@@ -88,5 +88,7 @@ def test_app_with_placeholder_password_asks_for_it_without_connecting(tmp_path, 
     )
     monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=10).run()
+    assert not app.exception  # the opening page, Anne's brief, needs no database
+    app.switch_page(str(ROOT / "sandbox" / "cover.py")).run()  # The call reads the database
     assert not app.exception
     assert "paste the student password" in app.error[0].value
