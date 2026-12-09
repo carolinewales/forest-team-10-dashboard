@@ -28,7 +28,7 @@ here = Path(__file__).parent
 st.navigation([
     st.Page(here / "brief.py", title="Anne's brief", icon=":material/mail:", default=True),  # the app opens on the brief
     st.Page(here / "cover.py", title="The call", icon=":material/sports_score:"),
-    st.Page(here / "q1_saturday.py", title="Qualifying package", icon=":material/timer:"),
-    st.Page(here / "race_day.py", title="Race-day package", icon=":material/build:"),
-    st.Page(here / "market.py", title="Market", icon=":material/emoji_events:"),
+    st.Page(here / "q1_saturday.py", title="Qualifying package", icon=":material/timer:", url_path="qualifying"),
+    st.Page(here / "race_day.py", title="Race-day package", icon=":material/build:", url_path="race-day"),
+    st.Page(here / "market.py", title="Market", icon=":material/emoji_events:", url_path="market"),
 ]).run()
